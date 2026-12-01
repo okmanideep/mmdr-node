@@ -1,0 +1,323 @@
+#!/usr/bin/env node
+/**
+ * Release driver for mmdr-node and its platform packages.
+ *
+ *   node scripts/publish.mjs --dry-run   # tests + pack + verify + `npm publish --dry-run`
+ *   node scripts/publish.mjs             # the same, then real publishes (platform first, wrapper last)
+ *
+ * Publish order is always: @mmdr-node/<platform> tarballs first, bare `mmdr-node`
+ * last, so the wrapper's exact-version optionalDependencies always resolve.
+ *
+ * Flags: --dry-run, --skip-tests, --no-provenance, --allow-dirty, --tag <dist-tag>
+ */
+import fs from 'node:fs'
+import path from 'node:path'
+import { createHash } from 'node:crypto'
+import { execFileSync, spawnSync } from 'node:child_process'
+import { fileURLToPath } from 'node:url'
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
+const dist = path.join(root, 'dist')
+const argv = process.argv.slice(2)
+const dryRun = argv.includes('--dry-run')
+const skipTests = argv.includes('--skip-tests')
+const noProvenance = argv.includes('--no-provenance')
+const allowDirty = argv.includes('--allow-dirty')
+const tagIndex = argv.indexOf('--tag')
+const distTag = tagIndex >= 0 ? argv[tagIndex + 1] : 'latest'
+const npm = process.platform === 'win32' ? 'npm.cmd' : 'npm'
+const EXPECTED_BINARY_MODE = 0o755
+
+if (tagIndex >= 0 && !distTag) fatal('--tag requires a value')
+
+function fatal (message) {
+  console.error(`\n✗ ${message}`)
+  process.exit(1)
+}
+
+function step (message) {
+  console.log(`\n▸ ${message}`)
+}
+
+function run (command, args, options = {}) {
+  const result = spawnSync(command, args, {
+    cwd: options.cwd ?? root,
+    encoding: 'utf8',
+    stdio: options.capture ? ['ignore', 'pipe', 'pipe'] : 'inherit',
+    env: { ...process.env, ...options.env }
+  })
+  if (result.error) fatal(`${command} ${args.join(' ')} failed: ${result.error.message}`)
+  if (result.status !== 0) {
+    if (options.allowFailure) return result
+    fatal(`${command} ${args.join(' ')} exited with ${result.status}${result.stderr ? `\n${result.stderr}` : ''}`)
+  }
+  return result
+}
+
+function readJson (file) {
+  return JSON.parse(fs.readFileSync(file, 'utf8'))
+}
+
+function sha256 (file) {
+  return createHash('sha256').update(fs.readFileSync(file)).digest('hex')
+}
+
+function assert (condition, message) {
+  if (!condition) fatal(message)
+}
+
+function tarListing (tarball) {
+  return execFileSync('tar', ['-tvf', tarball], { cwd: root, encoding: 'utf8' })
+    .trim()
+    .split('\n')
+    .filter(Boolean)
+    .map((line) => {
+      // e.g. "-rwxr-xr-x  0 0 0 7480720 ... package/bin/mmdr"
+      const parts = line.split(/\s+/)
+      return { raw: line, mode: parts[0], member: parts[parts.length - 1] }
+    })
+}
+
+function tarNames (tarball) {
+  return execFileSync('tar', ['-tzf', tarball], { cwd: root, encoding: 'utf8' })
+    .trim()
+    .split('\n')
+    .filter(Boolean)
+}
+
+/** Convert an `ls -l` style permission string to an octal mode number. */
+function modeFromPermissions (permissions) {
+  if (!/^[-d][rwxstST-]{9}$/.test(permissions)) return NaN
+  const bits = permissions.slice(1)
+  let mode = 0
+  for (let i = 0; i < 9; i++) {
+    if (bits[i] !== '-') mode |= 1 << (8 - i)
+  }
+  return mode
+}
+
+/** Read package.json from inside a packed tarball, without extracting to disk. */
+function packedManifest (tarball) {
+  const raw = execFileSync('tar', ['-xzOf', tarball, 'package/package.json'], { cwd: root, encoding: 'utf8' })
+  return JSON.parse(raw)
+}
+
+// ---------------------------------------------------------------------------
+// 1. Preflight: version sync, manifest metadata, working tree state
+// ---------------------------------------------------------------------------
+step('Preflight checks')
+const rootPackage = readJson(path.join(root, 'package.json'))
+const platformDirs = fs
+  .readdirSync(path.join(root, 'packages'))
+  .filter((name) => fs.existsSync(path.join(root, 'packages', name, 'package.json')))
+  .sort()
+assert(platformDirs.length > 0, 'no platform packages found under packages/')
+
+const platformPackages = platformDirs.map((dir) => ({
+  dir,
+  directory: path.join('packages', dir),
+  pkg: readJson(path.join(root, 'packages', dir, 'package.json'))
+}))
+
+for (const { directory, pkg } of platformPackages) {
+  assert(pkg.version === rootPackage.version, `${pkg.name}@${pkg.version} does not match wrapper version ${rootPackage.version}`)
+  const pinned = rootPackage.optionalDependencies?.[pkg.name]
+  assert(pinned === pkg.version, `wrapper optionalDependencies["${pkg.name}"] is ${pinned ?? 'missing'}, expected exact "${pkg.version}"`)
+  assert(pkg.publishConfig?.access === 'public', `${pkg.name} must set publishConfig.access = "public" (scoped public package)`)
+  assert(pkg.repository?.url?.includes('github.com/okmanideep/mmdr-node'), `${pkg.name} is missing the repository URL`)
+  assert(pkg.repository?.directory === directory, `${pkg.name} repository.directory must be "${directory}"`)
+  assert(pkg.homepage && pkg.bugs?.url, `${pkg.name} is missing homepage/bugs metadata`)
+  for (const field of ['os', 'cpu']) assert(Array.isArray(pkg[field]) && pkg[field].length, `${pkg.name} is missing ${field}`)
+  assert(fs.existsSync(path.join(root, directory, 'README.md')), `${pkg.name} is missing README.md`)
+  assert(fs.existsSync(path.join(root, directory, 'LICENSE')), `${pkg.name} is missing LICENSE`)
+  const binary = path.join(root, directory, 'bin', 'mmdr')
+  assert(fs.existsSync(binary), `${pkg.name} is missing bin/mmdr`)
+  const diskMode = fs.statSync(binary).mode & 0o777
+  assert(diskMode === EXPECTED_BINARY_MODE, `${directory}/bin/mmdr has mode ${diskMode.toString(8)}, expected 755`)
+  console.log(`  ✓ ${pkg.name}@${pkg.version} (${directory}) binary mode 755`)
+}
+
+assert(rootPackage.publishConfig?.access === 'public', 'wrapper package must set publishConfig.access = "public"')
+assert(rootPackage.repository?.url?.includes('github.com/okmanideep/mmdr-node'), 'wrapper is missing the repository URL')
+assert(rootPackage.homepage && rootPackage.bugs?.url, 'wrapper is missing homepage/bugs metadata')
+console.log(`  ✓ wrapper ${rootPackage.name}@${rootPackage.version} metadata complete`)
+
+if (!dryRun) {
+  const status = run('git', ['status', '--porcelain'], { capture: true }).stdout.trim()
+  if (status && !allowDirty) fatal(`working tree is dirty; commit first (or pass --allow-dirty):\n${status}`)
+  const head = run('git', ['rev-parse', '--short', 'HEAD'], { capture: true, allowFailure: true })
+  assert(head.status === 0, 'no git commit to publish from (provenance requires a committed tree)')
+  const auth = run(npm, ['whoami'], { capture: true, allowFailure: true })
+  if (auth.status !== 0) {
+    fatal(
+      'npm is not authenticated. Authenticate before a real publish:\n' +
+      '  npm login                                  # interactive, browser/OTP\n' +
+      '  npm whoami                                 # must print your npm username\n' +
+      '  # or, non-interactive (CI fallback):\n' +
+      '  export NODE_AUTH_TOKEN=npm_xxx             # granular token, read+write, org/packages scope\n' +
+      '  # trusted publishing (preferred in GitHub Actions) needs no token: id-token: write\n' +
+      '  # @mmdr-node scope must exist first: create org "mmdr-node" on npmjs.com or rename to @okmanideep/*\n' +
+      'Run `node scripts/publish.mjs --dry-run` to validate everything without auth.'
+    )
+  }
+  console.log(`  ✓ npm authenticated as ${auth.stdout.trim()} (git ${head.stdout.trim()})`)
+}
+
+// ---------------------------------------------------------------------------
+// 2. Tests
+// ---------------------------------------------------------------------------
+if (!skipTests) {
+  step('Running npm test')
+  run(npm, ['test'])
+} else {
+  console.log('\n▸ Skipping tests (--skip-tests)')
+}
+
+// ---------------------------------------------------------------------------
+// 3. Pack all three packages and regenerate dist/MANIFEST.json
+// ---------------------------------------------------------------------------
+step('Packing wrapper + platform packages (npm run pack:all)')
+run(npm, ['run', 'pack:all'])
+
+const manifestPath = path.join(dist, 'MANIFEST.json')
+assert(fs.existsSync(manifestPath), 'pack:all did not write dist/MANIFEST.json')
+const manifest = readJson(manifestPath)
+assert(manifest.name === rootPackage.name, `MANIFEST name ${manifest.name} does not match ${rootPackage.name}`)
+assert(manifest.version === rootPackage.version, `MANIFEST version ${manifest.version} does not match ${rootPackage.version}`)
+assert(Array.isArray(manifest.tarballs), 'MANIFEST.tarballs is missing')
+
+// ---------------------------------------------------------------------------
+// 4. Verify hashes, contents, and binary modes for every tarball
+// ---------------------------------------------------------------------------
+step('Verifying tarballs against MANIFEST.json')
+const tarballs = manifest.tarballs.map((entry) => {
+  const file = path.join(dist, entry.file)
+  assert(fs.existsSync(file), `MANIFEST references a missing tarball: ${entry.file}`)
+  const digest = sha256(file)
+  const size = fs.statSync(file).size
+  assert(entry.sha256 === digest, `${entry.file} sha256 ${digest} does not match MANIFEST ${entry.sha256}`)
+  assert(entry.size === size, `${entry.file} size ${size} does not match MANIFEST ${entry.size}`)
+  const names = tarNames(file)
+  const packed = packedManifest(file)
+  assert(packed.name === entry.name, `${entry.file} contains ${packed.name}, MANIFEST says ${entry.name}`)
+  assert(packed.version === entry.version, `${entry.file} contains ${packed.version}, MANIFEST says ${entry.version}`)
+  assert(entry.version === rootPackage.version, `${entry.file} version ${entry.version} != ${rootPackage.version}`)
+  return { ...entry, path: file, names, packed }
+})
+
+const rootTarball = tarballs.find((entry) => entry.name === rootPackage.name)
+assert(rootTarball, `MANIFEST has no entry for the wrapper ${rootPackage.name}`)
+for (const required of [
+  'package/package.json',
+  'package/src/index.js',
+  'package/types/index.d.ts',
+  'package/fonts/JetBrainsMono-Regular.ttf',
+  'package/fonts/OFL.txt',
+  'package/fonts/SHA256SUMS',
+  'package/README.md',
+  'package/LICENSE',
+  'package/THIRD_PARTY_NOTICES.md'
+]) {
+  assert(rootTarball.names.includes(required), `wrapper tarball is missing ${required}`)
+}
+for (const forbidden of ['package/test/', 'package/scripts/', 'package/packages/', 'package/plan.md', 'package/node_modules/', 'package/HANDOFF.md', 'package/dist/']) {
+  assert(!rootTarball.names.some((name) => name === forbidden.slice(0, -1) || name.startsWith(forbidden)), `wrapper tarball unexpectedly contains ${forbidden}`)
+}
+for (const [name, pinned] of Object.entries(rootTarball.packed.optionalDependencies ?? {})) {
+  const platform = platformPackages.find((entry) => entry.pkg.name === name)
+  assert(platform, `wrapper tarball references unknown optional dependency ${name}`)
+  assert(pinned === platform.pkg.version, `wrapper tarball pins ${name}@${pinned}, platform package is ${platform.pkg.version}`)
+}
+assert(
+  Object.keys(rootTarball.packed.optionalDependencies ?? {}).length === platformPackages.length,
+  'wrapper tarball optionalDependencies do not cover every platform package'
+)
+console.log(`  ✓ ${rootTarball.file} sha256 ok (${rootTarball.files ?? rootTarball.names.length} files, no tests/scripts/dist)`)
+
+for (const { directory, pkg } of platformPackages) {
+  const entry = tarballs.find((candidate) => candidate.name === pkg.name)
+  assert(entry, `MANIFEST has no entry for ${pkg.name}`)
+  assert(entry.packed.name === pkg.name, `${entry.file} contains ${entry.packed.name}, expected ${pkg.name}`)
+  assert(entry.names.includes('package/bin/mmdr'), `${entry.file} is missing bin/mmdr`)
+  assert(entry.names.includes('package/package.json'), `${entry.file} is missing package.json`)
+  assert(entry.names.includes('package/README.md'), `${entry.file} is missing README.md`)
+  assert(entry.names.includes('package/LICENSE'), `${entry.file} is missing LICENSE`)
+
+  const binEntry = tarListing(entry.path).find((member) => member.member === 'package/bin/mmdr')
+  assert(binEntry, `${entry.file} has no bin/mmdr tar entry`)
+  const packedMode = modeFromPermissions(binEntry.mode)
+  assert(packedMode === EXPECTED_BINARY_MODE, `${entry.file} packs bin/mmdr as ${binEntry.mode} (${packedMode.toString(8)}), expected -rwxr-xr-x (755)`)
+
+  const diskBinary = path.join(root, directory, 'bin', 'mmdr')
+  const diskMode = fs.statSync(diskBinary).mode & 0o777
+  assert(diskMode === EXPECTED_BINARY_MODE, `${directory}/bin/mmdr on disk has mode ${diskMode.toString(8)}, expected 755`)
+  const binarySha = sha256(diskBinary)
+  assert(entry.binarySha256 === binarySha, `${entry.file} binarySha256 ${binarySha} does not match MANIFEST ${entry.binarySha256}`)
+  assert(entry.binaryMode === '755', `${entry.file} MANIFEST binaryMode is ${entry.binaryMode}, expected "755"`)
+  assert(entry.packed.os?.[0] === pkg.os[0] && entry.packed.cpu?.[0] === pkg.cpu[0], `${entry.file} os/cpu metadata drifted from ${directory}/package.json`)
+  assert(entry.packed.publishConfig?.access === 'public', `${entry.file} is missing publishConfig.access = "public"`)
+  // The packed binary must be byte-identical to the committed one.
+  const extractedSha = sha256FromTar(entry.path, 'package/bin/mmdr')
+  assert(extractedSha === binarySha, `${entry.file} packs a different binary than ${directory}/bin/mmdr`)
+  console.log(`  ✓ ${entry.file} sha256 ok, bin/mmdr 755, binary sha256 ${binarySha.slice(0, 12)}…`)
+}
+
+function sha256FromTar (tarball, member) {
+  const raw = execFileSync('tar', ['-xzOf', tarball, member], { cwd: root, maxBuffer: 64 * 1024 * 1024 })
+  return createHash('sha256').update(raw).digest('hex')
+}
+
+// Font digests, if the MANIFEST records them, must match the committed font.
+if (manifest.font?.sha256) {
+  const fontPath = path.join(root, manifest.font.file)
+  assert(fs.existsSync(fontPath), `MANIFEST font ${manifest.font.file} is missing`)
+  assert(sha256(fontPath) === manifest.font.sha256, `${manifest.font.file} sha256 does not match MANIFEST`)
+  console.log(`  ✓ font ${manifest.font.file} sha256 matches MANIFEST`)
+}
+
+// ---------------------------------------------------------------------------
+// 5. Publish: platform packages first, wrapper last
+// ---------------------------------------------------------------------------
+const publishTargets = [
+  ...tarballs.filter((entry) => entry.name !== rootPackage.name),
+  tarballs.find((entry) => entry.name === rootPackage.name)
+]
+
+const access = ['--access', 'public']
+const provenance = noProvenance ? [] : ['--provenance']
+
+step(dryRun ? 'Publishing (dry run, in dependency order)' : 'Publishing (in dependency order)')
+for (const entry of publishTargets) {
+  const flags = dryRun ? ['--dry-run'] : [...provenance, '--tag', distTag]
+  // Absolute path: a relative tarball path is mis-parsed as a git spec by npm.
+  const args = ['publish', entry.path, ...flags, ...access]
+  console.log(`  → npm publish ${path.join('dist', entry.file)} ${flags.join(' ')} ${access.join(' ')}`.replace(/\s+/g, ' '))
+  const result = run(npm, args, { capture: true, allowFailure: true })
+  if (result.status !== 0) {
+    fatal(
+      `${entry.name}@${entry.version} publish step failed.` +
+      (dryRun ? '' : '\n  Verify npm auth, that the @mmdr-node scope exists, and that this exact version is not already published.') +
+      `\n${(result.stdout ?? '').trim()}\n${(result.stderr ?? '').trim()}`
+    )
+  }
+  const printed = `${result.stdout ?? ''}${result.stderr ?? ''}`
+    .split('\n')
+    .filter((line) => /notice|publish|provenance|Tarball|integrity/i.test(line))
+    .slice(0, 12)
+    .join('\n')
+  if (printed) console.log(printed.replace(/^/gm, '    '))
+  console.log(`  ✓ ${entry.name}@${entry.version} ${dryRun ? 'verified (dry run)' : 'published'}`)
+}
+
+console.log(`\n${dryRun ? 'Dry run complete' : 'Release complete'} — ${rootPackage.name}@${rootPackage.version}`)
+console.log('Artifacts (dist/):')
+for (const entry of tarballs) {
+  console.log(`  ${entry.file}  ${entry.size} bytes  sha256=${entry.sha256}`)
+}
+if (dryRun) {
+  console.log('\nNo packages were uploaded. A real release (in this order) is:')
+  for (const entry of publishTargets) {
+    console.log(`  npm publish dist/${entry.file}${noProvenance ? '' : ' --provenance'} --access public --tag ${distTag}`)
+  }
+  console.log('\nAuth is required for the real run; see RELEASE.md (npm login / NPM_TOKEN / trusted publishing).')
+}

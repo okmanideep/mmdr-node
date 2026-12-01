@@ -1,0 +1,65 @@
+{
+  "name": "mmdr-node",
+  "version": "1.0.0",
+  "description": "Deterministic, offline Mermaid-to-SVG rendering for Node.js using the mmdr native renderer and a packaged static JetBrains Mono face.",
+  "type": "module",
+  "main": "./src/index.js",
+  "types": "./types/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./types/index.d.ts",
+      "import": "./src/index.js",
+      "default": "./src/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "src/",
+    "types/",
+    "fonts/",
+    "README.md",
+    "LICENSE",
+    "THIRD_PARTY_NOTICES.md"
+  ],
+  "engines": {
+    "node": ">=20.11"
+  },
+  "optionalDependencies": {
+    "@mmdr-node/darwin-arm64": "1.0.0",
+    "@mmdr-node/linux-x64-gnu": "1.0.0"
+  },
+  "scripts": {
+    "test": "node --test --test-concurrency=1 test/*.test.js",
+    "test:consumer": "node scripts/test-consumer.mjs",
+    "pack:all": "node scripts/pack-all.mjs",
+    "publish:dry-run": "node scripts/publish.mjs --dry-run",
+    "release": "node scripts/publish.mjs"
+  },
+  "keywords": [
+    "mermaid",
+    "svg",
+    "mmdr",
+    "diagram",
+    "renderer",
+    "mermaid-to-svg",
+    "flowchart",
+    "sequence-diagram",
+    "gantt",
+    "native",
+    "offline",
+    "deterministic"
+  ],
+  "author": "Manideep Polireddi <okmanideep@users.noreply.github.com> (https://github.com/okmanideep)",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/okmanideep/mmdr-node.git"
+  },
+  "homepage": "https://github.com/okmanideep/mmdr-node#readme",
+  "bugs": {
+    "url": "https://github.com/okmanideep/mmdr-node/issues"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}

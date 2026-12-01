@@ -1,0 +1,45 @@
+{
+  "name": "@mmdr-node/darwin-arm64",
+  "version": "1.0.0",
+  "description": "Pinned mmdr native binary for mmdr-node on macOS arm64.",
+  "os": [
+    "darwin"
+  ],
+  "cpu": [
+    "arm64"
+  ],
+  "files": [
+    "bin/mmdr",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=20.11"
+  },
+  "license": "MIT",
+  "mmdrRendererCommit": "6befcf99b0d7e64145d376556277a33b651e838f",
+  "mmdrRendererVersion": "0.3.1",
+  "author": "Manideep Polireddi <okmanideep@users.noreply.github.com> (https://github.com/okmanideep)",
+  "keywords": [
+    "mermaid",
+    "mmdr",
+    "mermaid-to-svg",
+    "svg",
+    "native",
+    "darwin",
+    "arm64",
+    "macos"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/okmanideep/mmdr-node.git",
+    "directory": "packages/darwin-arm64"
+  },
+  "homepage": "https://github.com/okmanideep/mmdr-node#readme",
+  "bugs": {
+    "url": "https://github.com/okmanideep/mmdr-node/issues"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}

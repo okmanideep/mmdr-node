@@ -1,0 +1,43 @@
+{
+  "name": "mmdr-node",
+  "version": "1.0.0",
+  "rendererCommit": "6befcf99b0d7e64145d376556277a33b651e838f",
+  "rendererVersion": "0.3.1",
+  "font": {
+    "file": "fonts/JetBrainsMono-Regular.ttf",
+    "version": "2.304",
+    "sha256": "a0bf60ef0f83c5ed4d7a75d45838548b1f6873372dfac88f71804491898d138f"
+  },
+  "tarballs": [
+    {
+      "name": "mmdr-node",
+      "version": "1.0.0",
+      "file": "mmdr-node-1.0.0.tgz",
+      "sha256": "580837a373c061910739ee8f496ba84e972048e6564f93e67868207c1222f154",
+      "size": 152406,
+      "files": 18
+    },
+    {
+      "name": "@mmdr-node/darwin-arm64",
+      "version": "1.0.0",
+      "file": "mmdr-node-darwin-arm64-1.0.0.tgz",
+      "sha256": "120d314acefc269b54ae6ad99a9784ed9dd100446f2c0d1e644be3735c61b67c",
+      "size": 3528472,
+      "binarySha256": "b6be3060c68f4fe07d3b72650db9eaac99d618a1407f69f47231ad1fa1213732",
+      "binaryMode": "755",
+      "platform": "darwin-arm64",
+      "files": 4
+    },
+    {
+      "name": "@mmdr-node/linux-x64-gnu",
+      "version": "1.0.0",
+      "file": "mmdr-node-linux-x64-gnu-1.0.0.tgz",
+      "sha256": "5d974a0ba531457e2192267d0e149dd48c63f6d92c4b2bcdd7250c2704fac53e",
+      "size": 4013881,
+      "binarySha256": "abbc1beafd8e08f792e0ea86ed49b88ea6dadcb348383aae477df9bc43716c20",
+      "binaryMode": "755",
+      "platform": "linux-x64-gnu",
+      "files": 4
+    }
+  ]
+}

@@ -1,0 +1,48 @@
+{
+  "name": "@mmdr-node/linux-x64-gnu",
+  "version": "1.0.0",
+  "description": "Pinned mmdr native binary for mmdr-node on Linux x64 (glibc).",
+  "os": [
+    "linux"
+  ],
+  "cpu": [
+    "x64"
+  ],
+  "libc": [
+    "glibc"
+  ],
+  "files": [
+    "bin/mmdr",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=20.11"
+  },
+  "license": "MIT",
+  "mmdrRendererCommit": "6befcf99b0d7e64145d376556277a33b651e838f",
+  "mmdrRendererVersion": "0.3.1",
+  "author": "Manideep Polireddi <okmanideep@users.noreply.github.com> (https://github.com/okmanideep)",
+  "keywords": [
+    "mermaid",
+    "mmdr",
+    "mermaid-to-svg",
+    "svg",
+    "native",
+    "linux",
+    "x64",
+    "glibc"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/okmanideep/mmdr-node.git",
+    "directory": "packages/linux-x64-gnu"
+  },
+  "homepage": "https://github.com/okmanideep/mmdr-node#readme",
+  "bugs": {
+    "url": "https://github.com/okmanideep/mmdr-node/issues"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}

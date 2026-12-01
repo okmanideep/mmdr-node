@@ -1,0 +1,99 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Run tests, pack, and verify without uploading to npm'
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    name: Publish mmdr-node@1.0.0
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      id-token: write # npm trusted publishing (OIDC) + provenance attestations
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      # Trusted publishing needs npm >= 11.5.1; provenance needs a public repo + git metadata.
+      - name: Ensure recent npm
+        run: |
+          npm install --global npm@latest
+          node --version
+          npm --version
+
+      - name: Verify tag matches package version
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          version="$(node -p "require('./package.json').version")"
+          if [ "v${version}" != "${GITHUB_REF_NAME}" ]; then
+            echo "::error::tag ${GITHUB_REF_NAME} does not match package version v${version}"
+            exit 1
+          fi
+
+      # The platform packages are not on the registry yet, so resolve them from
+      # the checkout instead of installing the optional dependencies.
+      - name: Install without optional native packages
+        run: npm ci --ignore-scripts --omit=optional
+
+      - name: Link the host platform package for the test suite
+        run: |
+          key="$(node --input-type=module -e "import { detectPlatform } from './src/platform.js'; const p = detectPlatform(); if (!p.supported) { console.error('unsupported runner: ' + p.key); process.exit(1) } console.log(p.key)")"
+          mkdir -p node_modules/@mmdr-node
+          ln -sfn "../../packages/${key}" "node_modules/@mmdr-node/${key}"
+          ls -l "node_modules/@mmdr-node/${key}/bin/mmdr"
+
+      # Preferred: npm trusted publishing (OIDC). No token is stored anywhere.
+      # Fallback: set the NPM_TOKEN repository secret to a granular npm token
+      # (read+write, all packages, "bypass 2FA"/automation). See RELEASE.md.
+      - name: Configure npm authentication
+        env:
+          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          if [ -n "${NPM_TOKEN}" ]; then
+            echo "Using NPM_TOKEN fallback."
+            npm config set //registry.npmjs.org/:_authToken "${NPM_TOKEN}"
+          else
+            echo "No NPM_TOKEN set; using trusted publishing (OIDC)."
+            npm config delete //registry.npmjs.org/:_authToken 2>/dev/null || true
+          fi
+
+      - name: Publish (dry run)
+        if: github.event_name == 'workflow_dispatch' && inputs.dry_run
+        run: node scripts/publish.mjs --dry-run
+
+      - name: Publish
+        if: github.event_name == 'push' || inputs.dry_run == false
+        run: node scripts/publish.mjs
+
+      - name: Upload release artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mmdr-node-tarballs
+          path: |
+            dist/*.tgz
+            dist/MANIFEST.json
+          if-no-files-found: warn
+          retention-days: 30

@@ -1,0 +1,10 @@
+# Dependencies
+node_modules/
+
+# Local build/test scratch
+.cache/
+*.log
+
+# Generated npm tarballs (recreate with `npm run pack:all`)
+*.tgz
+dist/*.tgz
