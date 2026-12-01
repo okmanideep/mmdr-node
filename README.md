@@ -225,6 +225,12 @@ npm run test:consumer
 `scripts/copy-binary.mjs` copies a locally built renderer binary into a platform
 package. Runtime code never reads the renderer fork's `target/` directory.
 
+`scripts/publish.mjs --dry-run` runs the release pipeline without uploading
+(tests, pack, tarball/MANIFEST/binary-mode verification, then
+`npm publish --dry-run` for the platform packages and finally the wrapper).
+See [`RELEASE.md`](RELEASE.md) for authentication, the `@mmdr-node` scope, and
+the tag-driven GitHub Actions release.
+
 ## License
 
 Wrapper: MIT. Renderer: MIT. JetBrains Mono: SIL OFL 1.1. See
