@@ -337,12 +337,27 @@ for (const entry of pending) {
   console.log(`  → npm publish ${path.join('dist', entry.file)} ${flags.join(' ')} ${access.join(' ')}`.replace(/\s+/g, ' '))
   const result = run(npm, args, { capture: true, allowFailure: true })
   if (result.status !== 0) {
+    const output = `${result.stdout ?? ''}${result.stderr ?? ''}`
+    const hints = []
+    if (/Two-factor authentication or granular access token with bypass 2fa/i.test(output)) {
+      hints.push(
+        'The registry requires 2FA on the publishing account. Enable it once:',
+        '  npmjs.com -> Account -> Two-Factor Authentication -> Enable 2FA',
+        '  -> "Authorization and Publishing" (auth-and-writes), then re-run with:',
+        '  node scripts/publish.mjs --otp=<fresh 6-digit code>',
+        '(a granular token with bypass 2FA also satisfies npm, but npm restricts those)'
+      )
+    }
+    if (/EOTP|one-time pass/i.test(output)) {
+      hints.push('2FA code missing/expired/reused: re-run with a fresh --otp=<code> (tests take ~4 s).')
+    }
+    if (/E404|E403|cannot publish over existing version|EPUBLISHCONFLICT/i.test(output)) {
+      hints.push('Check `npm whoami` (must own @okmanideep), `npm access list packages okmanideep`, and whether this version is already published.')
+    }
     fatal(
       `${entry.name}@${entry.version} publish step failed.` +
-      (dryRun
-        ? ''
-        : '\n  Check: npm auth (npm whoami), @okmanideep scope ownership, 2FA (pass --otp=<code> on EOTP),\n  and whether this exact version is already published (npm does not allow re-publishing).') +
-      `\n${(result.stdout ?? '').trim()}\n${(result.stderr ?? '').trim()}`
+      (hints.length ? `\n  ${hints.join('\n  ')}` : '') +
+      `\n${output.trim()}`
     )
   }
   const printed = `${result.stdout ?? ''}${result.stderr ?? ''}`
