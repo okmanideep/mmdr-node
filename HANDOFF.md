@@ -7,12 +7,13 @@ Release status: sources are committed and pushed to
 <https://github.com/okmanideep/mmdr-node> (public, `main`). The platform
 packages publish under the npm user scope `@okmanideep/*`
 (`@okmanideep/darwin-arm64`, `@okmanideep/linux-x64-gnu`); the wrapper keeps the
-unscoped name `mmdr-node`. No version has been published to npm yet: a publish
-attempt returned `403 ... Two-factor authentication ... is required to publish
-packages`, because 2FA is disabled on the `okmanideep` account. Enable 2FA
-(*Authorization and Publishing*) on npmjs.com, then run
-`node scripts/publish.mjs --otp=<code>`; `npm run publish:dry-run` rehearses the
-whole pipeline without uploading. See [`RELEASE.md`](RELEASE.md).
+unscoped name `mmdr-node`. No version has been published to npm yet. The
+account's 2FA is auth-and-writes with a **1Password passkey**, so publishing is
+approved in a browser, not with `--otp`: run `node scripts/publish.mjs` from
+Terminal.app/iTerm (not a captured/agent shell), and approve the
+`https://www.npmjs.com/auth/cli/<id>` URL npm prints for each package. npm masks
+that URL without a TTY and fails with `EOTP`. `npm run publish:dry-run` rehearses
+the whole pipeline without uploading. See [`RELEASE.md`](RELEASE.md).
 
 ## Artifacts
 
