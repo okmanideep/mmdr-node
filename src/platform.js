@@ -11,8 +11,8 @@ export const RENDERER_VERSION = '0.3.1'
 
 /** @type {Readonly<Record<string, {package: string, os: string, cpu: string, libc?: string}>>} */
 export const SUPPORTED_PLATFORMS = Object.freeze({
-  'darwin-arm64': { package: '@mmdr-node/darwin-arm64', os: 'darwin', cpu: 'arm64' },
-  'linux-x64-gnu': { package: '@mmdr-node/linux-x64-gnu', os: 'linux', cpu: 'x64', libc: 'glibc' }
+  'darwin-arm64': { package: '@okmanideep/darwin-arm64', os: 'darwin', cpu: 'arm64' },
+  'linux-x64-gnu': { package: '@okmanideep/linux-x64-gnu', os: 'linux', cpu: 'x64', libc: 'glibc' }
 })
 
 /** @param {NodeJS.ProcessReport | undefined} report */

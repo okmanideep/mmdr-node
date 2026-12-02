@@ -2,207 +2,207 @@
 
 Three packages ship from this repository at the same version (`1.0.0` today):
 
-| Order | Package | Directory | Registry name |
+| Order | Package | Directory | Scope |
 |:--|:--|:--|:--|
-| 1 | `@mmdr-node/darwin-arm64` | `packages/darwin-arm64` | scoped |
-| 2 | `@mmdr-node/linux-x64-gnu` | `packages/linux-x64-gnu` | scoped |
+| 1 | `@okmanideep/darwin-arm64` | `packages/darwin-arm64` | user scope |
+| 2 | `@okmanideep/linux-x64-gnu` | `packages/linux-x64-gnu` | user scope |
 | 3 | `mmdr-node` (wrapper) | repository root | unscoped |
 
 Platform packages **must** be published first: the wrapper pins them with exact
 `optionalDependencies`, so an early wrapper publish produces an installable
 package with an unresolvable native dependency.
 
-## Current state (ready, blocked only on npm auth)
+## Current state
 
-Everything in this repository is prepared:
+- Scope resolved: the platform packages publish as `@okmanideep/*`, the npm user
+  scope of the authenticated account (`npm whoami` → `okmanideep`). No npm
+  organization is required, and nothing needs to be registered on npmjs.com
+  before the first publish. The registry confirmed all three names are free
+  (`404`) before this rename.
+- `package.json` / `packages/*/package.json` metadata is complete: repository
+  (`okmanideep/mmdr-node`, with `directory` for subpackages), homepage, bugs,
+  author, keywords, and `publishConfig.access = "public"`.
+- `scripts/publish.mjs` runs tests, packs, verifies tarballs against
+  `dist/MANIFEST.json` (sha256, sizes, packed package.json, `bin/mmdr` mode
+  `755`, binary bytes), then publishes platform packages first and the wrapper
+  last. Versions already on the registry are skipped, so retries and re-tagging
+  are idempotent instead of failing with `E403`.
+- `.github/workflows/release.yml` publishes on `v*` tags with trusted
+  publishing (`id-token: write`).
+- `npm test`, `npm run pack:all`, and `node scripts/publish.mjs --dry-run` pass.
 
-- `package.json` metadata for all three packages (repository, homepage, bugs,
-  author, keywords, `publishConfig.access = "public"`).
-- `scripts/publish.mjs` — tests, packs, verifies tarballs/MANIFEST/binary modes,
-  then publishes platform packages first and the wrapper last.
-- `.github/workflows/release.yml` — tag-driven release with trusted publishing.
-- `npm test`, `npm run pack:all`, and `node scripts/publish.mjs --dry-run` all
-  pass locally.
+Nothing is published to npm yet. The remaining step is the first `npm publish`.
 
-Two human steps remain. Neither can be done by a tool or CI:
-
-1. **npm authentication.** The CLI on the dev machine is unauthenticated
-   (`npm whoami` → `ENEEDAUTH`). Run `npm login` (or export a token, below).
-2. **`@mmdr-node` scope ownership.** The scope does not exist yet — the registry
-   returns `404` for `@mmdr-node/*`. A scope is created by creating the npm
-   organization `mmdr-node` (or by publishing under a user scope). See
-   [Scope ownership](#scope-ownership-mmdr-node-vs-okmanideep).
-
-## 1. First publish (manual, recommended for the first time)
+## 1. First publish
 
 ```bash
 cd mmdr-node
 
-# 0. Sanity: no auth needed for any of these.
+# 0. No auth needed for any of these.
 npm test
 npm run pack:all                    # dist/*.tgz + dist/MANIFEST.json
 node scripts/publish.mjs --dry-run  # tests + verify + `npm publish --dry-run` x3
 
-# 1. Authenticate (interactive; needs 2FA/OTP).
+# 1. Confirm the account and scope.
 npm login
-npm whoami                          # prints your npm username
-npm org ls mmdr-node                # 404/E404 is expected until the org exists
+npm whoami                          # okmanideep
+npm profile get two-factor auth     # see "2FA" below
 
-# 2. Log into npmjs.com and create the organization (one-time):
-#    https://www.npmjs.com/org/create   → name: mmdr-node, plan: free
-#    If you would rather not create an org, see the rename path below.
-
-# 3. Publish in dependency order (the script enforces it).
+# 2. Publish in dependency order (the script enforces it).
 node scripts/publish.mjs --tag latest
+#    with 2FA enabled, add the one-time code:
+#    node scripts/publish.mjs --otp=123456
 ```
 
-`scripts/publish.mjs` refuses to publish when the git tree is dirty, when
-versions disagree, when a binary is not mode `755`, when a `MANIFEST.json`
-digest does not match the tarball it describes, or when npm is unauthenticated —
-so a failed step cannot leave a half-published release without a clear error.
+`scripts/publish.mjs` refuses to run when the git tree is dirty, when versions
+disagree, when a binary is not mode `755`, when a `MANIFEST.json` digest does not
+match its tarball, or when npm is unauthenticated. If a single package publish
+fails, the script stops before the wrapper is published, so a missing platform
+package can never make the wrapper installable-but-broken.
 
 Verify afterwards:
 
 ```bash
-npm view @mmdr-node/darwin-arm64@1.0.0 dist.integrity
-npm view @mmdr-node/linux-x64-gnu@1.0.0 dist.integrity
+npm view @okmanideep/darwin-arm64@1.0.0 dist.integrity
+npm view @okmanideep/linux-x64-gnu@1.0.0 dist.integrity
 npm view mmdr-node@1.0.0 dist.integrity optionalDependencies
+npm access list packages okmanideep    # @okmanideep/* should be listed as read-write
 ```
 
-Those `dist.integrity` values must correspond to the `sha256` entries in
-`dist/MANIFEST.json` (integrity is sha512/base64, the manifest records sha256, so
-compare by reinstalling rather than by string equality — see below).
-
-End-to-end registry install check (from a scratch directory):
+End-to-end registry install check from a scratch directory:
 
 ```bash
-mkdir /tmp/mmdr-consumer && cd /tmp/mmdr-consumer
+mkdir -p /tmp/mmdr-consumer && cd /tmp/mmdr-consumer
 npm init -y
 npm install --ignore-scripts mmdr-node@1.0.0
 node --input-type=module -e "import { renderMermaid } from 'mmdr-node'; console.log((await renderMermaid('flowchart TD\n A-->B')).length)"
 ```
 
+### 2FA
+
+`npm profile get` currently reports `two-factor auth: disabled` for
+`okmanideep`, which is why a plain `npm login` session can publish without an
+OTP prompt.
+
+Recommendation: enable 2FA (auth-and-writes) on npmjs.com. After that, local
+publishes need an authenticator code — pass it non-interactively:
+
+```bash
+node scripts/publish.mjs --otp=123456        # or NPM_CONFIG_OTP=123456
+```
+
+`scripts/publish.mjs` forwards `--otp` to every `npm publish` call. CI does not
+need an OTP because trusted publishing exchanges a GitHub OIDC token instead.
+
 ### Releasing again after the first publish
 
 1. Bump `version` in `package.json`, `packages/*/package.json`, the exact
-   `optionalDependencies` pins in the wrapper, and the version strings in
-   `dist/MANIFEST.json`, `README.md`, `HANDOFF.md`, `packages/*/README.md`,
-   `src/platform.js` (the `NATIVE_PACKAGE_MISSING` message) if the version is
-   hard-coded there.
+   `optionalDependencies` pins in the wrapper, and version strings in
+   `dist/MANIFEST.json`, `README.md`, `HANDOFF.md`, `packages/*/README.md`, and
+   the `NATIVE_PACKAGE_MISSING` text in `src/platform.js` where hard-coded.
 2. `npm run pack:all && node scripts/publish.mjs --dry-run`
-3. Commit, tag `v<version>`, push the tag (CI path) or run
-   `node scripts/publish.mjs` locally.
+3. Commit, then either `git tag v<version> && git push origin v<version>` (CI)
+   or `node scripts/publish.mjs --otp=<code>` locally.
 4. npm does not allow re-publishing an existing version; published versions can
    only be deprecated (`npm deprecate <pkg>@<version> "msg"`). Unpublishing is
-   restricted to a 72-hour window and is not a release strategy.
+   limited to a 72-hour window and is not a release strategy.
 
 ## 2. Authentication options
 
-### A. Interactive `npm login` (dev machine, first publish)
+npm has tightened long-lived credentials: **tokens that bypass 2FA are
+restricted**, so a token is no longer a supported way to publish from CI for
+most accounts. Use interactive login locally and trusted publishing in CI.
+
+### A. Interactive `npm login` (local publishes) — primary
 
 ```bash
-npm login          # browser + OTP, stores a token in ~/.npmrc (keychain-aware)
-npm whoami
+npm login       # browser flow; add --otp=<code> to publish when 2FA is enabled
+npm whoami      # okmanideep
 ```
 
-Recommended account hardening: enable 2FA on npmjs.com. Publishing scoped public
-packages with 2FA prompts in the terminal (`--otp=123456`) or via a
-2FA-bypassing automation token.
+The session token lives in `~/.npmrc` (keychain-aware) and expires. Do not copy
+it into CI secrets.
 
-### B. Granular / automation token (`NPM_TOKEN`, CI fallback)
+### B. Trusted publishing (GitHub Actions) — primary for CI
 
-1. npmjs.com → **Access Tokens** → **Generate New Token** → *Granular Access
-   Token* → **Read and write**.
-2. Scope it to *All packages* (the packages do not exist yet, so per-package
-   selection is impossible on the first publish) and enable **Bypass 2FA**
-   (needed for unattended CI). Classic *Automation* tokens also work.
-3. Use it locally without `npm login`:
+No stored secret: GitHub issues a short-lived OIDC token, npm verifies the
+workflow identity, and provenance attestations are produced automatically.
 
-   ```bash
-   export NODE_AUTH_TOKEN=npm_xxxxxxxxxxxxxxxx
-   npm whoami                       # should print your npm username
-   node scripts/publish.mjs --tag latest
-   ```
-
-4. Use it in GitHub Actions:
-
-   ```bash
-   gh secret set NPM_TOKEN --repo okmanideep/mmdr-node   # paste the token
-   ```
-
-   The workflow auto-detects `secrets.NPM_TOKEN` and configures
-   `//registry.npmjs.org/:_authToken`. Rotate/delete the secret once trusted
-   publishing works; a token is a long-lived credential.
-
-### C. Trusted publishing (preferred once the packages exist)
-
-GitHub OIDC, no secret, provenance attestations, short-lived credentials:
-
-1. npmjs.com → package → **Settings** → **Trusted Publisher** → GitHub Actions:
+1. After the first manual publish, open each package on npmjs.com →
+   **Settings** → **Trusted Publisher** → GitHub Actions:
    - Organization/user: `okmanideep`
    - Repository: `mmdr-node`
    - Workflow filename: `release.yml`
-   - Environment: *(leave empty; the workflow defines none)*
-   Repeat for all three packages (it can only be configured after each package
-   exists, i.e. after the first manual publish).
-2. The workflow already declares `permissions: id-token: write`, uses
-   `actions/setup-node`, and upgrades npm to `>= 11.5.1` (the minimum for
-   trusted publishing).
-3. Release by tag:
+   - Environment: leave empty (the workflow defines none)
+   Configure it for `@okmanideep/darwin-arm64`, `@okmanideep/linux-x64-gnu`, and
+   `mmdr-node`.
+2. The workflow already has `permissions: id-token: write`, installs npm
+   `>= 11.5.1` (minimum for trusted publishing), and verifies
+   `v<package.json version> == tag` before publishing.
+3. Release:
 
    ```bash
    git tag v1.0.0
    git push origin v1.0.0
    ```
 
-   The workflow re-checks `v1.0.0 == package.json#version`, runs the full test
-   suite, packs and verifies both tarballs and `MANIFEST.json`, then publishes
-   platform packages first and the wrapper last with
-   `--access public --provenance`. A manual `workflow_dispatch` run defaults to
-   `dry_run: true`.
+   A manual `workflow_dispatch` run defaults to `dry_run: true`, so it can be
+   exercised before the tag exists.
 
-   Do **not** add `registry-url` to `setup-node` while using trusted publishing
-   without a token: it writes an `.npmrc` that references `${NODE_AUTH_TOKEN}`,
-   and npm fails when that variable is empty. The workflow configures auth
-   explicitly instead.
+### C. `NPM_TOKEN` (legacy fallback, may not work)
 
-## 3. Scope ownership: `@mmdr-node` vs `@okmanideep/*`
+npm's 2FA-bypass restriction means a granular/automation token is generally not
+accepted for publishing when the account has 2FA required, and creating
+bypass-capable tokens is restricted. The workflow still detects
+`secrets.NPM_TOKEN` (see `.github/workflows/release.yml`) so an existing,
+permitted token keeps working:
 
-The `@mmdr-node` scope is not derived from the GitHub account — an npm user or
-organization must own it.
+```bash
+gh secret set NPM_TOKEN --repo okmanideep/mmdr-node   # only if you have a permitted token
+```
 
-- **Create the organization (matches all current metadata):**
-  1. Sign in to npmjs.com, then open <https://www.npmjs.com/org/create>.
-  2. Choose a **free public** org named exactly `mmdr-node`.
-  3. Confirm: `npm org ls mmdr-node` (you should be listed as `owner`), and the
-     org page shows no packages yet.
-  4. Publish (`node scripts/publish.mjs`). Access must stay public; the packages
-     set `publishConfig.access = "public"` and the script passes
-     `--access public`, so free-org private-package limits do not apply.
+Do not treat this as the plan of record; if npm rejects the token, remove the
+secret and use trusted publishing. Never publish with a token from a laptop.
 
-- **Alternative: publish under the user scope `@okmanideep/*`** (no org needed,
-  works immediately after `npm login` as `okmanideep`). This is a coordinated
-  rename, because the scope appears in the wrapper's optional dependencies, the
-  resolver, and docs:
+## 3. Scope: why `@okmanideep/*`
 
-  ```bash
-  # 1. Rename packages and update every reference.
-  #    packages/darwin-arm64/package.json   name -> @okmanideep/darwin-arm64
-  #    packages/linux-x64-gnu/package.json  name -> @okmanideep/linux-x64-gnu
-  #    package.json                         optionalDependencies keys
-  #    src/platform.js                      SUPPORTED_PLATFORMS[].package
-  #    package-lock.json                    optionalDependencies keys
-  #    README.md, HANDOFF.md, packages/*/README.md, test/options.test.js,
-  #    scripts/publish.mjs (error text), types/index.d.ts if mentioned
-  # 2. Re-install the local link and re-verify:
-  #      rm -rf node_modules/@mmdr-node && mkdir -p node_modules/@okmanideep
-  #      ln -sfn ../../packages/darwin-arm64 node_modules/@okmanideep/darwin-arm64
-  #      npm install --package-lock-only --ignore-scripts --omit=optional
-  #      npm test && npm run pack:all && node scripts/publish.mjs --dry-run
-  ```
+The original scaffold used `@mmdr-node/*`, which requires an npm organization
+to exist and be owned by the publisher. That organization was never created, so
+the registry returned `404` for `@mmdr-node/*` and the first publish would have
+failed with `E404`/`E403`.
 
-  Keep the wrapper name `mmdr-node` (the public package name is available), or
-  rename it too — but then `import { renderMermaid } from 'mmdr-node'` changes.
+Since the authenticated account is `okmanideep`, the packages now use the user
+scope `@okmanideep/*`. A user scope is automatically owned by that user and can
+publish public packages immediately — no org creation, no npmjs.com setup.
+
+- Verify ownership: `npm org ls okmanideep` → `okmanideep - owner`, or check
+  that `npm access list packages` works for the account.
+- The scope appears in: `packages/*/package.json` (`name`),
+  `package.json#optionalDependencies`, `package-lock.json`,
+  `src/platform.js` (`SUPPORTED_PLATFORMS`), `README.md`, `RELEASE.md`,
+  `packages/*/README.md`, `test/options.test.js`, and `scripts/publish.mjs`
+  output text. `scripts/publish.mjs` enforces that the wrapper's
+  `optionalDependencies` exactly match the platform package names and versions
+  that are actually packed, so a partial rename fails the dry run.
+
+### If you ever move to an org scope (e.g. `@mmdr-node/*`)
+
+1. Create the free public org on npmjs.com (<https://www.npmjs.com/org/create>)
+   and confirm `npm org ls mmdr-node` lists you as `owner`.
+2. Rename the scoped packages and every reference listed above (the rename is
+   mechanical: `@okmanideep/` → `@mmdr-node/` in those files).
+3. Re-link the local platform package and re-verify:
+
+   ```bash
+   rm -rf node_modules/@okmanideep && mkdir -p node_modules/@mmdr-node
+   ln -sfn ../../packages/darwin-arm64 node_modules/@mmdr-node/darwin-arm64
+   npm test && npm run pack:all && node scripts/publish.mjs --dry-run
+   ```
+
+4. Publish new versions; a renamed scope is a different package, so already
+   published `@okmanideep/*` versions must be deprecated, not moved.
+
+The wrapper package name `mmdr-node` is unscoped and unaffected by either path.
 
 ## 4. What the dry run proves
 
@@ -221,23 +221,27 @@ organization must own it.
    contains sources, types, fonts, licenses, README, `THIRD_PARTY_NOTICES.md`,
    and excludes tests, scripts, `packages/`, `plan.md`, `HANDOFF.md`, and
    `dist/`; the font sha256 matches `MANIFEST.json`.
-5. `npm publish --dry-run --access public` for each package in dependency order
-   (registries are contacted read-only for name/version checks; nothing is
-   uploaded and no auth is needed).
+5. Registry check: each exact version is looked up (`npm view <pkg>@<version>`);
+   versions that already exist are skipped, so re-running a release (or pushing
+   an existing tag) is idempotent.
+6. `npm publish --dry-run --access public` for each package in dependency order
+   (nothing is uploaded and no auth is needed).
 
-It does **not** prove: registry-side auth, scope ownership, `--provenance`
-attestation validity (needs CI/OIDC), or published-registry cross-platform
-lockfile behaviour (still unverified — see `HANDOFF.md`).
+It does **not** prove: registry-side authorization for the scope, 2FA/OTP
+handling, `--provenance` attestation validity (needs CI/OIDC), or
+published-registry cross-platform lockfile behaviour (still unverified — see
+`HANDOFF.md`).
 
 ## 5. Troubleshooting
 
 | Symptom | Cause / fix |
 |:--|:--|
-| `npm whoami` → `ENEEDAUTH` | Not logged in: `npm login`, or export `NODE_AUTH_TOKEN`. |
-| `E404 ... @mmdr-node/darwin-arm64` on publish | The `@mmdr-node` scope does not exist / is not owned by the authenticated account. Create the org, or use the rename path above. |
-| `E402 Payment Required` | Scope package published as private; keep `--access public` and `publishConfig.access = "public"`. |
-| `EPUBLISHCONFLICT` / `E403 cannot publish over existing version` | Version already exists. Bump the version; do not reuse it. |
-| `EOTP` / 2FA prompt | Re-run with `--otp=<code>`, or use a 2FA-bypassing automation token. |
-| `provenance` / `EUSAGE no attestations` | `--provenance` needs a public repo with a committed tree and an OIDC-capable runner. Local fallback: `node scripts/publish.mjs --no-provenance`. |
-| Trusted publishing rejected | Package's trusted publisher must match repo `okmanideep/mmdr-node`, workflow `release.yml`, and the `id-token: write` permission; npm must be `>= 11.5.1`. |
-| Wrapper installed but `NATIVE_PACKAGE_MISSING` | Platform package for that os/cpu/libc was never published, or the install used `--omit=optional`. |
+| `npm whoami` → `ENEEDAUTH` | Not logged in (or the session expired): `npm login`. |
+| `E404` / `E403` on `@okmanideep/<pkg>` | The logged-in account is not `okmanideep`, the package name is taken, or you lack publish rights: re-run `npm login`, `npm whoami`, `npm access list packages okmanideep`. |
+| `E402 Payment Required` | Package published as private. Keep `publishConfig.access = "public"` and `--access public`. |
+| `EOTP` | 2FA is enabled: pass `--otp=<code>` (or `NPM_CONFIG_OTP=<code>`) to `scripts/publish.mjs`. |
+| `EPUBLISHCONFLICT` / `E403 cannot publish over existing version` | Version already published. Bump the version; versions cannot be reused. |
+| Provenance errors locally | Local `--provenance` has no attestation service; `scripts/publish.mjs` only enables it on GitHub Actions unless you pass `--provenance` explicitly. |
+| Trusted publishing rejected in CI | Package's trusted publisher must match repo `okmanideep/mmdr-node`, workflow `release.yml`, npm `>= 11.5.1`, and `id-token: write`. |
+| Token-based CI publish fails | Expected after npm's 2FA-bypass restriction: drop `NPM_TOKEN` and use trusted publishing. |
+| Wrapper installed but `NATIVE_PACKAGE_MISSING` | The platform package for that os/cpu/libc was not published, or the install used `--omit=optional`. |

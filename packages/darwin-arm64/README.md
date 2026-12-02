@@ -1,4 +1,4 @@
-# @mmdr-node/darwin-arm64
+# @okmanideep/darwin-arm64
 
 Pinned mmdr native binary for [`mmdr-node`](https://www.npmjs.com/package/mmdr-node)
 on macOS arm64.

@@ -3,22 +3,30 @@
 Status: **complete and usable from the packed tarballs** in `dist/`. Mote and
 `../mermaid-rs-renderer.feat-font-file` were not modified.
 
+Release status: sources are committed and pushed to
+<https://github.com/okmanideep/mmdr-node> (public, `main`). The platform
+packages publish under the npm user scope `@okmanideep/*`
+(`@okmanideep/darwin-arm64`, `@okmanideep/linux-x64-gnu`); the wrapper keeps the
+unscoped name `mmdr-node`. No version has been published to npm yet. Use
+`npm run publish:dry-run` to rehearse and see [`RELEASE.md`](RELEASE.md) for the
+publish/auth steps.
+
 ## Artifacts
 
 | Artifact | Size | SHA-256 |
 |:--|--:|:--|
-| `dist/mmdr-node-1.0.0.tgz` | 152,219 B | `58204211c1772d707610f26fb45ba0a5ee2b94173f2c8fa1cd8657c9e81bf583` |
-| `dist/mmdr-node-darwin-arm64-1.0.0.tgz` | 3,528,217 B | `b2309842baa61635587eb02b15586ba15d57c75ede7c03224f904a68ec0facfd` |
-| `dist/mmdr-node-linux-x64-gnu-1.0.0.tgz` | 4,013,659 B | `e5b4057084705a2cf6612e3b2ffe177a379338a08c3d2e47593154dda66d4eaa` |
+| `dist/mmdr-node-1.0.0.tgz` | 152,555 B | `ff434ea7bcc4a9dbb9250e4d325f81de152f764864b890407488af20fd4d077d` |
+| `dist/okmanideep-darwin-arm64-1.0.0.tgz` | 3,528,475 B | `d7e2435811ee7c5e7dad3481ce9b86735cabccd378f18d8c8ad0d9e8ebf6a918` |
+| `dist/okmanideep-linux-x64-gnu-1.0.0.tgz` | 4,013,879 B | `900329d333e23ac547b7565569e11e5036a1bd509a0ded7b91da4a37b6160396` |
 | `dist/MANIFEST.json` | — | records the above plus binary/font hashes |
 
 Install on macOS arm64:
 
 ```bash
-npm install --ignore-scripts ./dist/mmdr-node-1.0.0.tgz ./dist/mmdr-node-darwin-arm64-1.0.0.tgz
+npm install --ignore-scripts ./dist/mmdr-node-1.0.0.tgz ./dist/okmanideep-darwin-arm64-1.0.0.tgz
 ```
 
-On Linux x64 glibc, use `mmdr-node-linux-x64-gnu-1.0.0.tgz`.
+On Linux x64 glibc, use `okmanideep-linux-x64-gnu-1.0.0.tgz`.
 
 ## Pins and digests
 

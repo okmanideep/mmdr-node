@@ -19,8 +19,8 @@ and returns a cacheable string.
 
 | Platform | Package | Status |
 |:--|:--|:--|
-| macOS arm64 | `@mmdr-node/darwin-arm64` | Verified on macOS 27.0.1 |
-| Linux x64, glibc ≥ 2.35 | `@mmdr-node/linux-x64-gnu` | Verified on Ubuntu 24.04 |
+| macOS arm64 | `@okmanideep/darwin-arm64` | Verified on macOS 27.0.1 |
+| Linux x64, glibc ≥ 2.35 | `@okmanideep/linux-x64-gnu` | Verified on Ubuntu 24.04 |
 | macOS x64, Linux arm64, Linux musl, Windows | — | Not shipped; clear `PLATFORM_UNSUPPORTED` error |
 
 The wrapper selects the platform package through exact-version
@@ -32,10 +32,10 @@ versions are synchronized with `mmdr-node`'s version.
 From the packed tarballs in `dist/`:
 
 ```bash
-npm install --ignore-scripts ./mmdr-node-1.0.0.tgz ./mmdr-node-darwin-arm64-1.0.0.tgz
+npm install --ignore-scripts ./mmdr-node-1.0.0.tgz ./okmanideep-darwin-arm64-1.0.0.tgz
 ```
 
-On Linux x64, substitute `mmdr-node-linux-x64-gnu-1.0.0.tgz`. When the packages
+On Linux x64, substitute `okmanideep-linux-x64-gnu-1.0.0.tgz`. When the packages
 are published, a normal `npm install mmdr-node` installs the matching optional
 package automatically.
 
@@ -44,7 +44,7 @@ platform package. Missing optional packages produce:
 
 ```text
 MmdrError [NATIVE_PACKAGE_MISSING]: The optional native package
-@mmdr-node/darwin-arm64@1.0.0 is not installed. Reinstall mmdr-node with optional
+@okmanideep/darwin-arm64@1.0.0 is not installed. Reinstall mmdr-node with optional
 dependencies enabled ...
 ```
 
@@ -216,7 +216,7 @@ Cyrillic, and Chinese labels in both themes.
 ```bash
 npm install --ignore-scripts --omit=optional
 mkdir -p node_modules/@mmdr-node
-ln -sfn ../../packages/darwin-arm64 node_modules/@mmdr-node/darwin-arm64
+ln -sfn ../../packages/darwin-arm64 node_modules/@okmanideep/darwin-arm64
 npm test
 npm run pack:all
 npm run test:consumer
@@ -228,7 +228,7 @@ package. Runtime code never reads the renderer fork's `target/` directory.
 `scripts/publish.mjs --dry-run` runs the release pipeline without uploading
 (tests, pack, tarball/MANIFEST/binary-mode verification, then
 `npm publish --dry-run` for the platform packages and finally the wrapper).
-See [`RELEASE.md`](RELEASE.md) for authentication, the `@mmdr-node` scope, and
+See [`RELEASE.md`](RELEASE.md) for authentication, the `@okmanideep` scope, and
 the tag-driven GitHub Actions release.
 
 ## License

@@ -1,5 +1,5 @@
 {
-  "name": "@mmdr-node/linux-x64-gnu",
+  "name": "@okmanideep/linux-x64-gnu",
   "version": "1.0.0",
   "description": "Pinned mmdr native binary for mmdr-node on Linux x64 (glibc).",
   "os": [

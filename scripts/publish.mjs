@@ -5,10 +5,14 @@
  *   node scripts/publish.mjs --dry-run   # tests + pack + verify + `npm publish --dry-run`
  *   node scripts/publish.mjs             # the same, then real publishes (platform first, wrapper last)
  *
- * Publish order is always: @mmdr-node/<platform> tarballs first, bare `mmdr-node`
+ * Publish order is always: @okmanideep/<platform> tarballs first, bare `mmdr-node`
  * last, so the wrapper's exact-version optionalDependencies always resolve.
  *
- * Flags: --dry-run, --skip-tests, --no-provenance, --allow-dirty, --tag <dist-tag>
+ * Flags: --dry-run, --skip-tests, --provenance, --no-provenance, --allow-dirty,
+ *        --tag <dist-tag>, --otp <code> (or --otp=<code>, or NPM_CONFIG_OTP).
+ *
+ * Provenance is automatic on GitHub Actions (OIDC) and off for local runs,
+ * because local `--provenance` has no attestation service to talk to.
  */
 import fs from 'node:fs'
 import path from 'node:path'
@@ -25,10 +29,18 @@ const noProvenance = argv.includes('--no-provenance')
 const allowDirty = argv.includes('--allow-dirty')
 const tagIndex = argv.indexOf('--tag')
 const distTag = tagIndex >= 0 ? argv[tagIndex + 1] : 'latest'
+const otpArg = argv.find((value) => value.startsWith('--otp='))?.slice('--otp='.length) ??
+  (argv.includes('--otp') ? argv[argv.indexOf('--otp') + 1] : undefined) ??
+  process.env.NPM_CONFIG_OTP ??
+  process.env.NPM_OTP
+const explicitProvenance = argv.includes('--provenance')
+// Local runs cannot notarize; CI (OIDC) can.
+const provenanceEnabled = !noProvenance && (explicitProvenance || Boolean(process.env.GITHUB_ACTIONS))
 const npm = process.platform === 'win32' ? 'npm.cmd' : 'npm'
 const EXPECTED_BINARY_MODE = 0o755
 
 if (tagIndex >= 0 && !distTag) fatal('--tag requires a value')
+if (otpArg === '') fatal('--otp requires a value')
 
 function fatal (message) {
   console.error(`\n✗ ${message}`)
@@ -147,20 +159,19 @@ if (!dryRun) {
   if (status && !allowDirty) fatal(`working tree is dirty; commit first (or pass --allow-dirty):\n${status}`)
   const head = run('git', ['rev-parse', '--short', 'HEAD'], { capture: true, allowFailure: true })
   assert(head.status === 0, 'no git commit to publish from (provenance requires a committed tree)')
-  const auth = run(npm, ['whoami'], { capture: true, allowFailure: true })
-  if (auth.status !== 0) {
-    fatal(
-      'npm is not authenticated. Authenticate before a real publish:\n' +
-      '  npm login                                  # interactive, browser/OTP\n' +
-      '  npm whoami                                 # must print your npm username\n' +
-      '  # or, non-interactive (CI fallback):\n' +
-      '  export NODE_AUTH_TOKEN=npm_xxx             # granular token, read+write, org/packages scope\n' +
-      '  # trusted publishing (preferred in GitHub Actions) needs no token: id-token: write\n' +
-      '  # @mmdr-node scope must exist first: create org "mmdr-node" on npmjs.com or rename to @okmanideep/*\n' +
-      'Run `node scripts/publish.mjs --dry-run` to validate everything without auth.'
-    )
-  }
-  console.log(`  ✓ npm authenticated as ${auth.stdout.trim()} (git ${head.stdout.trim()})`)
+  console.log(`  ✓ git HEAD ${head.stdout.trim()}`)
+}
+
+/**
+ * Ask the registry whether this exact version is already published, so re-tags
+ * and retried releases are idempotent instead of failing with E403.
+ */
+function isPublished (name, version) {
+  const result = run(npm, ['view', `${name}@${version}`, 'version'], { capture: true, allowFailure: true })
+  if (result.status === 0) return true
+  const output = `${result.stdout ?? ''}${result.stderr ?? ''}`
+  if (/E404|not found|404 Not Found|is not in this registry/i.test(output)) return false
+  return false
 }
 
 // ---------------------------------------------------------------------------
@@ -284,11 +295,43 @@ const publishTargets = [
 ]
 
 const access = ['--access', 'public']
-const provenance = noProvenance ? [] : ['--provenance']
+const provenance = provenanceEnabled ? ['--provenance'] : []
+const otp = otpArg ? [`--otp=${otpArg}`] : []
+if (!dryRun && !provenanceEnabled) {
+  console.log('\n  note: publishing without --provenance (local run). CI (GitHub Actions) publishes with provenance.')
+}
+
+step('Checking which versions are already on the registry')
+const pending = publishTargets.filter((entry) => {
+  if (!isPublished(entry.name, entry.version)) {
+    console.log(`  → ${entry.name}@${entry.version} not published yet`)
+    return true
+  }
+  console.log(`  ✓ ${entry.name}@${entry.version} already published — skipping (npm versions are immutable)`)
+  return false
+})
+if (pending.length === 0) {
+  console.log(`\nNothing to publish; ${rootPackage.name}@${rootPackage.version} is already fully released.`)
+}
+if (!dryRun && pending.length > 0) {
+  const auth = run(npm, ['whoami'], { capture: true, allowFailure: true })
+  if (auth.status !== 0) {
+    fatal(
+      'npm is not authenticated. Authenticate before a real publish:\n' +
+      '  npm login                    # interactive browser login (2FA/OTP if enabled)\n' +
+      '  npm whoami                   # must print the npm account that owns @okmanideep\n' +
+      'In CI use npm trusted publishing (id-token: write) — see RELEASE.md. Long-lived\n' +
+      '2FA-bypassing tokens are restricted by npm, so there is no recommended token path.\n' +
+      'Scoped packages publish as @okmanideep/* (user scope, already owned by okmanideep).\n' +
+      'Run `node scripts/publish.mjs --dry-run` to validate everything without auth.'
+    )
+  }
+  console.log(`  ✓ npm authenticated as ${auth.stdout.trim()}`)
+}
 
 step(dryRun ? 'Publishing (dry run, in dependency order)' : 'Publishing (in dependency order)')
-for (const entry of publishTargets) {
-  const flags = dryRun ? ['--dry-run'] : [...provenance, '--tag', distTag]
+for (const entry of pending) {
+  const flags = dryRun ? ['--dry-run'] : [...provenance, ...otp, '--tag', distTag]
   // Absolute path: a relative tarball path is mis-parsed as a git spec by npm.
   const args = ['publish', entry.path, ...flags, ...access]
   console.log(`  → npm publish ${path.join('dist', entry.file)} ${flags.join(' ')} ${access.join(' ')}`.replace(/\s+/g, ' '))
@@ -296,7 +339,9 @@ for (const entry of publishTargets) {
   if (result.status !== 0) {
     fatal(
       `${entry.name}@${entry.version} publish step failed.` +
-      (dryRun ? '' : '\n  Verify npm auth, that the @mmdr-node scope exists, and that this exact version is not already published.') +
+      (dryRun
+        ? ''
+        : '\n  Check: npm auth (npm whoami), @okmanideep scope ownership, 2FA (pass --otp=<code> on EOTP),\n  and whether this exact version is already published (npm does not allow re-publishing).') +
       `\n${(result.stdout ?? '').trim()}\n${(result.stderr ?? '').trim()}`
     )
   }
@@ -316,8 +361,8 @@ for (const entry of tarballs) {
 }
 if (dryRun) {
   console.log('\nNo packages were uploaded. A real release (in this order) is:')
-  for (const entry of publishTargets) {
-    console.log(`  npm publish dist/${entry.file}${noProvenance ? '' : ' --provenance'} --access public --tag ${distTag}`)
+  for (const entry of pending.length ? pending : publishTargets) {
+    console.log(`  npm publish dist/${entry.file}${provenanceEnabled ? ' --provenance' : ''}${otpArg ? ' --otp=<code>' : ''} --access public --tag ${distTag}`)
   }
-  console.log('\nAuth is required for the real run; see RELEASE.md (npm login / NPM_TOKEN / trusted publishing).')
+  console.log('\nAuth is required for the real run; see RELEASE.md (npm login with 2FA/OTP, trusted publishing in CI).')
 }

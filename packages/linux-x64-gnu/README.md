@@ -1,4 +1,4 @@
-# @mmdr-node/linux-x64-gnu
+# @okmanideep/linux-x64-gnu
 
 Pinned mmdr native binary for [`mmdr-node`](https://www.npmjs.com/package/mmdr-node)
 on Linux x64 with glibc.

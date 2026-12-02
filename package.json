@@ -25,8 +25,8 @@
     "node": ">=20.11"
   },
   "optionalDependencies": {
-    "@mmdr-node/darwin-arm64": "1.0.0",
-    "@mmdr-node/linux-x64-gnu": "1.0.0"
+    "@okmanideep/darwin-arm64": "1.0.0",
+    "@okmanideep/linux-x64-gnu": "1.0.0"
   },
   "scripts": {
     "test": "node --test --test-concurrency=1 test/*.test.js",

@@ -60,19 +60,20 @@ jobs:
       - name: Link the host platform package for the test suite
         run: |
           key="$(node --input-type=module -e "import { detectPlatform } from './src/platform.js'; const p = detectPlatform(); if (!p.supported) { console.error('unsupported runner: ' + p.key); process.exit(1) } console.log(p.key)")"
-          mkdir -p node_modules/@mmdr-node
-          ln -sfn "../../packages/${key}" "node_modules/@mmdr-node/${key}"
-          ls -l "node_modules/@mmdr-node/${key}/bin/mmdr"
+          mkdir -p node_modules/@okmanideep
+          ln -sfn "../../packages/${key}" "node_modules/@okmanideep/${key}"
+          ls -l "node_modules/@okmanideep/${key}/bin/mmdr"
 
-      # Preferred: npm trusted publishing (OIDC). No token is stored anywhere.
-      # Fallback: set the NPM_TOKEN repository secret to a granular npm token
-      # (read+write, all packages, "bypass 2FA"/automation). See RELEASE.md.
+      # Preferred and default: npm trusted publishing (OIDC). No stored secret.
+      # npm has restricted 2FA-bypassing tokens, so NPM_TOKEN is only a legacy
+      # fallback for an existing permitted token; it is not the plan of record.
+      # See RELEASE.md.
       - name: Configure npm authentication
         env:
           NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
         run: |
           if [ -n "${NPM_TOKEN}" ]; then
-            echo "Using NPM_TOKEN fallback."
+            echo "::warning::Using the legacy NPM_TOKEN fallback; npm restricts 2FA-bypassing tokens. Prefer trusted publishing."
             npm config set //registry.npmjs.org/:_authToken "${NPM_TOKEN}"
           else
             echo "No NPM_TOKEN set; using trusted publishing (OIDC)."
