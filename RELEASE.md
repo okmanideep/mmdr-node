@@ -58,10 +58,10 @@ npm login
 npm whoami                          # okmanideep
 npm profile get two-factor auth     # must not be "disabled"; see "2FA" below
 
-# 2. Publish in dependency order (the script enforces it), with a live OTP.
-node scripts/publish.mjs --otp=123456
-#    tests + pack take ~4 s, so use a fresh code; if it expires mid-run:
-#    node scripts/publish.mjs --skip-tests --otp=<new code>
+# 2. Publish in dependency order (the script enforces it).
+#    Run this in Terminal.app / iTerm: npm prints a passkey approval URL for each
+#    package. Approve each one in the browser with 1Password.
+node scripts/publish.mjs
 ```
 
 `scripts/publish.mjs` refuses to run when the git tree is dirty, when versions
@@ -88,29 +88,40 @@ npm install --ignore-scripts mmdr-node@1.0.0
 node --input-type=module -e "import { renderMermaid } from 'mmdr-node'; console.log((await renderMermaid('flowchart TD\n A-->B')).length)"
 ```
 
-### 2FA (required before the first publish)
+### 2FA: passkey accounts publish through the browser flow
 
-`okmanideep` currently has `two-factor auth: disabled`, and the registry rejects
-publishing in that state (`403 ... Two-factor authentication or granular access
-token with bypass 2fa enabled is required to publish packages`). Enable it once:
+`okmanideep` has 2FA enabled in **auth-and-writes** mode with a **passkey in
+1Password** (WebAuthn), not a TOTP authenticator. That changes how a publish is
+approved:
 
-1. npmjs.com → avatar → **Account** → **Two-Factor Authentication** →
-   *Enable 2FA* → authenticator app (TOTP) → choose
-   **Authorization and Publishing** (auth-and-writes; "Authorization only" is not
-   enough to publish) → save recovery codes.
-2. Confirm: `npm profile get two-factor auth` → `auth-and-writes`.
-3. Publish with a fresh code (codes expire in ~30 s, so a full run may need a
-   second attempt; the script is idempotent and skips anything already published):
+- `npm publish --otp=<code>` cannot work, because npm only accepts 6-digit TOTP
+  codes there and a passkey produces no code.
+- In a **real terminal**, npm prints an approval URL and waits:
 
-   ```bash
-   node scripts/publish.mjs --otp=123456          # or NPM_CONFIG_OTP=123456
-   node scripts/publish.mjs --skip-tests --otp=654321   # if the code expired mid-run
-   ```
+  ```text
+  Authenticate your account at:
+  https://www.npmjs.com/auth/cli/<uuid>
+  Press ENTER to open in the browser...
+  ```
 
-`scripts/publish.mjs` forwards `--otp` to every `npm publish` call. CI never
-needs an OTP: trusted publishing exchanges a GitHub OIDC token instead. But the
-*bootstrap* publish (before any package exists) cannot use trusted publishing,
-because a trusted publisher can only be bound to an existing package.
+  Open it (or press ENTER), approve with the 1Password passkey, and npm resumes
+  and publishes. Each `npm publish` gets its own URL, so expect one approval per
+  package (three for a full release).
+- npm masks that URL when stdout is not a TTY, and then fails with `EOTP` and no
+  usable link. So run the release from **Terminal.app / iTerm**, never from a
+  captured, piped, or agent shell.
+
+`scripts/publish.mjs` detects a TTY and inherits it for publish steps (so the
+URL is printed and the flow stays alive); `--interactive` / `--no-interactive`
+force the behaviour. The script is idempotent, so an interrupted or expired
+approval can be retried without re-publishing approved packages.
+
+> Want `--otp` to work headlessly? Add an authenticator-app (TOTP) factor to the
+> npm account; 1Password can generate TOTP codes. Then
+> `node scripts/publish.mjs --otp=<code>` works from any shell. Bypass-2FA
+> granular tokens are no longer honoured for publishing, and trusted publishing
+> cannot bootstrap the very first publish (a trusted publisher can only be bound
+> to an existing package).
 
 ### Releasing again after the first publish
 
@@ -136,7 +147,7 @@ most accounts. Use interactive login locally and trusted publishing in CI.
 ```bash
 npm login                        # browser flow
 npm whoami                       # okmanideep
-node scripts/publish.mjs --otp=<TOTP code>
+node scripts/publish.mjs       # approve the printed auth URL per package
 ```
 
 The session token lives in `~/.npmrc` (keychain-aware) and expires. Do not copy
@@ -261,7 +272,8 @@ published-registry cross-platform lockfile behaviour (still unverified — see
 | `E404` / `E403` on `@okmanideep/<pkg>` | The logged-in account is not `okmanideep`, the package name is taken, or you lack publish rights: re-run `npm login`, `npm whoami`, `npm access list packages okmanideep`. |
 | `E402 Payment Required` | Package published as private. Keep `publishConfig.access = "public"` and `--access public`. |
 | `403 ... Two-factor authentication or granular access token with bypass 2fa enabled is required to publish packages` | 2FA is disabled on the account. Enable *Authorization and Publishing* at npmjs.com (see [2FA](#2fa-required-before-the-first-publish)), then publish with `--otp=<code>`. |
-| `EOTP` | 2FA is enabled and the code is missing, expired, or reused: pass a fresh `--otp=<code>` (or `NPM_CONFIG_OTP=<code>`) to `scripts/publish.mjs`. |
+| `EOTP` with no URL | npm had no terminal, so it could not print the passkey/browser approval URL. Re-run `scripts/publish.mjs` from Terminal.app/iTerm, or pass `--otp=<code>` if the account has a TOTP factor. |
+| `EOTP` with an auth URL | Open the link, approve with the passkey; npm continues automatically. If the code expired, just re-run — published versions are skipped. |
 | `EPUBLISHCONFLICT` / `E403 cannot publish over existing version` | Version already published. Bump the version; versions cannot be reused. |
 | Provenance errors locally | Local `--provenance` has no attestation service; `scripts/publish.mjs` only enables it on GitHub Actions unless you pass `--provenance` explicitly. |
 | Trusted publishing rejected in CI | Package's trusted publisher must match repo `okmanideep/mmdr-node`, workflow `release.yml`, npm `>= 11.5.1`, and `id-token: write`. |

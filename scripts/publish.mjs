@@ -9,10 +9,17 @@
  * last, so the wrapper's exact-version optionalDependencies always resolve.
  *
  * Flags: --dry-run, --skip-tests, --provenance, --no-provenance, --allow-dirty,
- *        --tag <dist-tag>, --otp <code> (or --otp=<code>, or NPM_CONFIG_OTP).
+ *        --tag <dist-tag>, --otp <code> (or --otp=<code>, or NPM_CONFIG_OTP),
+ *        --interactive / --no-interactive.
  *
  * Provenance is automatic on GitHub Actions (OIDC) and off for local runs,
  * because local `--provenance` has no attestation service to talk to.
+ *
+ * Interactive 2FA: when stdin+stdout are a TTY, publish steps inherit the
+ * terminal instead of being captured, so npm can print its
+ * `https://www.npmjs.com/auth/cli/<id>` URL. That URL is how accounts with
+ * passkey/WebAuthn 2FA (no TOTP codes) approve a publish; run this script from
+ * a real terminal (Terminal.app / iTerm), not from a captured/piped shell.
  */
 import fs from 'node:fs'
 import path from 'node:path'
@@ -33,6 +40,12 @@ const otpArg = argv.find((value) => value.startsWith('--otp='))?.slice('--otp='.
   (argv.includes('--otp') ? argv[argv.indexOf('--otp') + 1] : undefined) ??
   process.env.NPM_CONFIG_OTP ??
   process.env.NPM_OTP
+const tty = Boolean(process.stdin.isTTY && process.stdout.isTTY)
+const interactive = argv.includes('--interactive')
+  ? true
+  : argv.includes('--no-interactive')
+    ? false
+    : tty
 const explicitProvenance = argv.includes('--provenance')
 // Local runs cannot notarize; CI (OIDC) can.
 const provenanceEnabled = !noProvenance && (explicitProvenance || Boolean(process.env.GITHUB_ACTIONS))
@@ -329,13 +342,28 @@ if (!dryRun && pending.length > 0) {
   console.log(`  ✓ npm authenticated as ${auth.stdout.trim()}`)
 }
 
+if (!dryRun && pending.length > 0) {
+  if (interactive) {
+    console.log('  interactive terminal detected: npm can print its browser/passkey auth URL')
+  } else if (!otpArg) {
+    console.log(
+      '\n  note: no TTY and no --otp. Accounts with passkey/WebAuthn 2FA must approve publishing\n' +
+      '  in a browser; npm only prints that URL when it has a terminal. Run this script from\n' +
+      '  Terminal.app/iTerm (or pass --otp=<code> if the account also has a TOTP factor).'
+    )
+  }
+}
+
 step(dryRun ? 'Publishing (dry run, in dependency order)' : 'Publishing (in dependency order)')
 for (const entry of pending) {
   const flags = dryRun ? ['--dry-run'] : [...provenance, ...otp, '--tag', distTag]
   // Absolute path: a relative tarball path is mis-parsed as a git spec by npm.
   const args = ['publish', entry.path, ...flags, ...access]
   console.log(`  → npm publish ${path.join('dist', entry.file)} ${flags.join(' ')} ${access.join(' ')}`.replace(/\s+/g, ' '))
-  const result = run(npm, args, { capture: true, allowFailure: true })
+  // Interactive runs must inherit the terminal so npm prints (and waits on) the
+  // web/passkey auth URL instead of masking it behind a pipe.
+  const capture = dryRun || !interactive
+  const result = run(npm, args, { capture, allowFailure: true })
   if (result.status !== 0) {
     const output = `${result.stdout ?? ''}${result.stderr ?? ''}`
     const hints = []
@@ -349,7 +377,11 @@ for (const entry of pending) {
       )
     }
     if (/EOTP|one-time pass/i.test(output)) {
-      hints.push('2FA code missing/expired/reused: re-run with a fresh --otp=<code> (tests take ~4 s).')
+      hints.push(
+        '2FA is required. If the account uses a passkey (no TOTP codes), re-run from a real',
+        'terminal so npm prints https://www.npmjs.com/auth/cli/<id> and approve it there, or',
+        'pass --otp=<TOTP code> if the account also has an authenticator app factor.'
+      )
     }
     if (/E404|E403|cannot publish over existing version|EPUBLISHCONFLICT/i.test(output)) {
       hints.push('Check `npm whoami` (must own @okmanideep), `npm access list packages okmanideep`, and whether this version is already published.')
@@ -359,6 +391,10 @@ for (const entry of pending) {
       (hints.length ? `\n  ${hints.join('\n  ')}` : '') +
       `\n${output.trim()}`
     )
+  }
+  if (!capture) {
+    console.log(`  ✓ ${entry.name}@${entry.version} published`)
+    continue
   }
   const printed = `${result.stdout ?? ''}${result.stderr ?? ''}`
     .split('\n')
