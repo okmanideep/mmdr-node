@@ -20,8 +20,11 @@ function pack (cwd) {
     stdio: ['ignore', 'pipe', 'pipe']
   })
   const result = JSON.parse(raw)
-  if (!Array.isArray(result) || !result[0] || !result[0].filename) throw new Error(`unexpected npm pack output from ${cwd}`)
-  return path.join(dist, path.basename(result[0].filename))
+  // npm <= 11 returns an array; npm 12 returns an object keyed by package name.
+  const entries = Array.isArray(result) ? result : Object.values(result ?? {})
+  const filename = entries[0]?.filename
+  if (!filename) throw new Error(`unexpected npm pack output from ${cwd}`)
+  return path.join(dist, path.basename(filename))
 }
 
 function sha256 (file) {
