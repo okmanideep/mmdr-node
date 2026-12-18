@@ -17,7 +17,7 @@
     "node": ">=20.11"
   },
   "license": "MIT",
-  "mmdrRendererCommit": "6befcf99b0d7e64145d376556277a33b651e838f",
+  "mmdrRendererCommit": "0eac54e5dd27844c677737c9e7ed4a124c3a058c",
   "mmdrRendererVersion": "0.3.1",
   "author": "Manideep Polireddi <okmanideep@users.noreply.github.com> (https://github.com/okmanideep)",
   "keywords": [

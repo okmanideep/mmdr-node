@@ -1,7 +1,7 @@
 # Handoff: `mmdr-node` (1.0.0)
 
 Status: **complete and usable from the packed tarballs** in `dist/`. Mote and
-`../mermaid-rs-renderer.feat-font-file` were not modified.
+`../mermaid-rs-renderer` was not modified.
 
 Release status: sources are committed and pushed to
 <https://github.com/okmanideep/mmdr-node> (public, `main`). The platform
@@ -19,9 +19,9 @@ the whole pipeline without uploading. See [`RELEASE.md`](RELEASE.md).
 
 | Artifact | Size | SHA-256 |
 |:--|--:|:--|
-| `dist/mmdr-node-1.0.0.tgz` | 152,555 B | `ff434ea7bcc4a9dbb9250e4d325f81de152f764864b890407488af20fd4d077d` |
-| `dist/okmanideep-darwin-arm64-1.0.0.tgz` | 3,528,475 B | `d7e2435811ee7c5e7dad3481ce9b86735cabccd378f18d8c8ad0d9e8ebf6a918` |
-| `dist/okmanideep-linux-x64-gnu-1.0.0.tgz` | 4,013,879 B | `900329d333e23ac547b7565569e11e5036a1bd509a0ded7b91da4a37b6160396` |
+| `dist/mmdr-node-1.0.0.tgz` | 152,535 B | `10bb52c2db01753cba96a6529dfc2ae80f0aec0cf37fa196ccb9830459f18e33` |
+| `dist/okmanideep-darwin-arm64-1.0.0.tgz` | 3,497,826 B | `a34753b50a53909ee1ca00776d8ee51970f8e7285fa7b53b946f1168f2bc0495` |
+| `dist/okmanideep-linux-x64-gnu-1.0.0.tgz` | 3,821,909 B | `ff420843b4697bb8d765e7c0100b4889d5e174b749bd88f42e69a2a99b13c2af` |
 | `dist/MANIFEST.json` | — | records the above plus binary/font hashes |
 
 Install on macOS arm64:
@@ -34,15 +34,15 @@ On Linux x64 glibc, use `okmanideep-linux-x64-gnu-1.0.0.tgz`.
 
 ## Pins and digests
 
-- Renderer fork: `6befcf99b0d7e64145d376556277a33b651e838f`, version `0.3.1`
+- Renderer fork: `0eac54e5dd27844c677737c9e7ed4a124c3a058c`, version `0.3.1`
 - Font: official static JetBrains Mono Regular **v2.304**
   - Source: `https://raw.githubusercontent.com/JetBrains/JetBrainsMono/v2.304/fonts/ttf/JetBrainsMono-Regular.ttf`
   - Family name: `JetBrains Mono` (verified with `fc-scan`)
   - TTF SHA-256: `a0bf60ef0f83c5ed4d7a75d45838548b1f6873372dfac88f71804491898d138f`
   - OFL SHA-256: `30f0c136e3c88e422d0791acd97238870f9054a9729bc34cf2ff0d4ed8cac4ad`
-- Darwin arm64 binary SHA-256: `b6be3060c68f4fe07d3b72650db9eaac99d618a1407f69f47231ad1fa1213732`
-- Linux x64 glibc binary SHA-256: `abbc1beafd8e08f792e0ea86ed49b88ea6dadcb348383aae477df9bc43716c20`
-  - Built on Ubuntu 24.04; max required symbol `GLIBC_2.35` (Ubuntu 22.04+)
+- Darwin arm64 binary SHA-256: `b06b0adab61efab2fcc36f7880524b074f2ab1c5ede134c371f85b9e3c276d1a`
+- Linux x64 glibc binary SHA-256: `1a68860ef299445976c926d1639342ef970eb51cd2100eeaf7d9ad847e69406b`
+  - Built on Ubuntu 24.04 with Rust 1.100.1 (zig-linked); glibc target ≥ 2.35
 
 ## Verified
 
@@ -123,15 +123,15 @@ deliberately rejected.
 
 ```bash
 # Renderer binary (source untouched; use a temp target dir)
-cd ../mermaid-rs-renderer.feat-font-file
+cd ../mermaid-rs-renderer
 CARGO_TARGET_DIR=/tmp/mmdr-build cargo build --release --locked --bin mmdr
 node ../mmdr-node/scripts/copy-binary.mjs darwin-arm64 /tmp/mmdr-build/release/mmdr
 
 # Tests
 cd ../mmdr-node
 npm install --ignore-scripts --omit=optional
-mkdir -p node_modules/@mmdr-node
-ln -sfn ../../packages/darwin-arm64 node_modules/@mmdr-node/darwin-arm64
+mkdir -p node_modules/@okmanideep
+ln -sfn ../../packages/darwin-arm64 node_modules/@okmanideep/darwin-arm64  # or packages/linux-x64-gnu on Linux
 npm test
 npm run pack:all
 npm run test:consumer

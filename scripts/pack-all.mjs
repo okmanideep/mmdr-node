@@ -90,7 +90,7 @@ for (const platformKey of platformKeys) {
 const manifest = {
   name: rootPackage.name,
   version: rootPackage.version,
-  rendererCommit: '6befcf99b0d7e64145d376556277a33b651e838f',
+  rendererCommit: '0eac54e5dd27844c677737c9e7ed4a124c3a058c',
   rendererVersion: '0.3.1',
   font: {
     file: 'fonts/JetBrainsMono-Regular.ttf',

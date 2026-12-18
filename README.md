@@ -1,7 +1,7 @@
 # mmdr-node
 
 Deterministic, offline Mermaid-to-SVG rendering for Node.js. `mmdr-node` wraps a
-pinned [`mmdr`](https://github.com/1jehuang/mermaid-rs-renderer/tree/feat/font-file)
+pinned [`mmdr`](https://github.com/okmanideep/mermaid-rs-renderer/tree/master)
 native binary and a packaged static JetBrains Mono face. It spawns the binary
 asynchronously with `shell: false`, sends source over stdin, validates the SVG,
 and returns a cacheable string.
@@ -215,8 +215,8 @@ Cyrillic, and Chinese labels in both themes.
 
 ```bash
 npm install --ignore-scripts --omit=optional
-mkdir -p node_modules/@mmdr-node
-ln -sfn ../../packages/darwin-arm64 node_modules/@okmanideep/darwin-arm64
+mkdir -p node_modules/@okmanideep
+ln -sfn ../../packages/darwin-arm64 node_modules/@okmanideep/darwin-arm64  # or packages/linux-x64-gnu on Linux
 npm test
 npm run pack:all
 npm run test:consumer

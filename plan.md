@@ -3,11 +3,11 @@
 ## Goal
 
 Create a publishable, locally installable Node package that renders Mermaid source to SVG through
-`../mermaid-rs-renderer.feat-font-file`. This is the package Mote will later use for server-side
+`../mermaid-rs-renderer`. This is the package Mote will later use for server-side
 rendering; implement and test it now, but do not modify Mote or the renderer fork.
 
 Node is locked to **25.2.1** in `mise.toml`. Pin the renderer fork at commit
-`6befcf99b0d7e64145d376556277a33b651e838f` and record the binary/font hashes.
+`0eac54e5dd27844c677737c9e7ed4a124c3a058c` and record the binary/font hashes.
 
 ## Required result
 
@@ -64,8 +64,8 @@ platform or non-Latin fidelity gap is explicit, not silently ignored.
 
 ## Relevant references and advice to apply
 
-- [Fork: `--font-file`](https://github.com/1jehuang/mermaid-rs-renderer/tree/feat/font-file#pinning-text-measurement-with---font-file)
-  and local `../mermaid-rs-renderer.feat-font-file/README.md`: static face, matching family name,
+- [`okmanideep/mermaid-rs-renderer`](https://github.com/okmanideep/mermaid-rs-renderer/tree/master)
+  and local `../mermaid-rs-renderer/README.md`: static face, matching family name,
   repeatable fallback files; fonts affect measurement but are not embedded in SVG.
 - [npm `package.json`](https://docs.npmjs.com/cli/v11/configuring-npm/package-json/): use
   `os`/`cpu`/`libc` and optional dependencies; handle their absence at runtime.

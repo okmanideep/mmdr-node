@@ -2,9 +2,9 @@
 
 ## mmdr / mermaid-rs-renderer
 
-`mmdr-node` distributes prebuilt binaries from the `feat/font-file` fork of
-[`1jehuang/mermaid-rs-renderer`](https://github.com/1jehuang/mermaid-rs-renderer),
-pinned at commit `6befcf99b0d7e64145d376556277a33b651e838f` (version `0.3.1`).
+`mmdr-node` distributes prebuilt binaries from
+[`okmanideep/mermaid-rs-renderer`](https://github.com/okmanideep/mermaid-rs-renderer),
+pinned at commit `0eac54e5dd27844c677737c9e7ed4a124c3a058c` (version `0.3.1`).
 
 The renderer is MIT licensed. Its license text is reproduced below.
 

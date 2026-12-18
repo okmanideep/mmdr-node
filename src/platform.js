@@ -6,7 +6,7 @@ import { ErrorCodes, MmdrError } from './errors.js'
 const require = createRequire(import.meta.url)
 
 /** Pinned mmdr renderer commit used by every platform package. */
-export const RENDERER_COMMIT = '6befcf99b0d7e64145d376556277a33b651e838f'
+export const RENDERER_COMMIT = '0eac54e5dd27844c677737c9e7ed4a124c3a058c'
 export const RENDERER_VERSION = '0.3.1'
 
 /** @type {Readonly<Record<string, {package: string, os: string, cpu: string, libc?: string}>>} */
