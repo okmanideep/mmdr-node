@@ -1,6 +1,6 @@
 {
   "name": "mmdr-node",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "rendererCommit": "802e2925b69a2b8d74ea7e4220413658228580c4",
   "rendererVersion": "0.3.1",
   "font": {
@@ -11,35 +11,35 @@
   "tarballs": [
     {
       "name": "mmdr-node",
-      "version": "1.0.2",
-      "file": "mmdr-node-1.0.2.tgz",
-      "sha256": "6a9a655b8c3c1c5e1709adfd87244e67b417e2b0ebb15546a83a7f9d8f18583e",
-      "sourceDigest": "02e5dabcee77d72fc72ec071f9f77cbbe7e5320039215f0f8910966373d5c828",
-      "size": 153294,
+      "version": "1.0.3",
+      "file": "mmdr-node-1.0.3.tgz",
+      "sha256": "47d811a6028405da39deafe3b95abb81a0555a069a56391546074faa6c2ad04c",
+      "sourceDigest": "3f831f883386a6fd33d538442a097b644e024266b337b3dacb54484b09ebcc97",
+      "size": 153145,
       "files": 18
     },
     {
-      "name": "@okmanideep/darwin-arm64",
-      "version": "1.0.2",
-      "file": "okmanideep-darwin-arm64-1.0.2.tgz",
-      "sha256": "c6aeedc3c7175da2740171c79aa4130622d0cbbdfdd180951577c0c3179e61e3",
-      "sourceDigest": "07f9d6ef4c6ac790c62e789c3d5cd1f16439d4f1db41246d523d6c73e3fa46c4",
-      "size": 3498622,
+      "name": "@okmanideep/mmdr-node-darwin-arm64",
+      "version": "1.0.3",
+      "file": "okmanideep-mmdr-node-darwin-arm64-1.0.3.tgz",
+      "sha256": "4213464cf17ee4a2db4b9c2cf6cb373c05214e5576ffeae86d666e5d13d1598e",
+      "sourceDigest": "0e31f4d881d87f2a566fec71e44570775a8c4ea6c9a30db245770586df7ff0a8",
+      "size": 3498631,
       "binarySha256": "6fa90cdf893ba558ad7151c001baaa4eeeba70528d5648956e4fc16febfe6106",
       "binaryMode": "755",
-      "platform": "darwin-arm64",
+      "platform": "mmdr-node-darwin-arm64",
       "files": 4
     },
     {
-      "name": "@okmanideep/linux-x64-gnu",
-      "version": "1.0.2",
-      "file": "okmanideep-linux-x64-gnu-1.0.2.tgz",
-      "sha256": "d8a05274b53893d2eb4e290c003c163d9e808174494927925c7ed1695b39de65",
-      "sourceDigest": "2839986d1dbf374bc783c71cfe8a9ef12fe1aafbf101d20330fbfd29f8ffbae2",
-      "size": 3823750,
+      "name": "@okmanideep/mmdr-node-linux-x64-gnu",
+      "version": "1.0.3",
+      "file": "okmanideep-mmdr-node-linux-x64-gnu-1.0.3.tgz",
+      "sha256": "0f356922d3334f2f2abcaf67b9d01e51f7b03c6e563ee6aa005ad87786c17767",
+      "sourceDigest": "3960bd5ff00b92bdc77e3b64a0b5d55b33c1b7ede541ad655619a12175319311",
+      "size": 3823758,
       "binarySha256": "6a3aab34bd9ef20d22b8163632264bab4c115899d30e3bd7e340c97b4ba39eeb",
       "binaryMode": "755",
-      "platform": "linux-x64-gnu",
+      "platform": "mmdr-node-linux-x64-gnu",
       "files": 4
     }
   ]

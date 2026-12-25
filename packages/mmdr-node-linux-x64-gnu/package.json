@@ -1,7 +1,7 @@
 {
-  "name": "@okmanideep/linux-x64-gnu",
-  "version": "1.0.2",
-  "description": "Pinned mmdr native binary for mmdr-node on Linux x64 (glibc).",
+  "name": "@okmanideep/mmdr-node-linux-x64-gnu",
+  "version": "1.0.3",
+  "description": "Native mmdr binary for mmdr-node on Linux x64 (glibc).",
   "os": [
     "linux"
   ],
@@ -36,7 +36,7 @@
   "repository": {
     "type": "git",
     "url": "git+https://github.com/okmanideep/mmdr-node.git",
-    "directory": "packages/linux-x64-gnu"
+    "directory": "packages/mmdr-node-linux-x64-gnu"
   },
   "homepage": "https://github.com/okmanideep/mmdr-node#readme",
   "bugs": {

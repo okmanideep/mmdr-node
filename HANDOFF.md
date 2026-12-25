@@ -1,41 +1,37 @@
-# Handoff: `mmdr-node` (1.0.2)
+# Handoff: `mmdr-node` (1.0.3)
 
 Status: **complete and usable from the packed tarballs** in `dist/`. Mote and
 `../mermaid-rs-renderer` was not modified.
 
-Release status: `1.0.2` is the canonical release to publish. Published `1.0.1`
-drifted: the registry wrapper added `themeVariables.fontSize` support while the
-platform tarballs were rebuilt separately, and npm version `1.0.1` cannot be
-reused. `1.0.2` integrates the registry wrapper changes with the current native
-binaries from local commit `f7c9848` (renderer `802e292…`, version `0.3.1`).
-Consumers should use `1.0.2`, not `1.0.1`. Sources are committed and pushed to
-<https://github.com/okmanideep/mmdr-node> (public, `main`) up through `f7c9848`
-before this release worktree. The platform packages publish under the npm user
-scope `@okmanideep/*` (`@okmanideep/darwin-arm64`,
-`@okmanideep/linux-x64-gnu`); the wrapper keeps the unscoped name `mmdr-node`.
-The account's 2FA is auth-and-writes with a **1Password passkey**, so publishing is
-approved in a browser, not with `--otp`: run `node scripts/publish.mjs` from
-Terminal.app/iTerm (not a captured/agent shell), and approve the
-`https://www.npmjs.com/auth/cli/<id>` URL npm prints for each package. npm masks
-that URL without a TTY and fails with `EOTP`. `npm run publish:dry-run` rehearses
-the whole pipeline without uploading. See [`RELEASE.md`](RELEASE.md).
+Release status: `1.0.3` renames the native platform packages to
+`@okmanideep/mmdr-node-darwin-arm64` and
+`@okmanideep/mmdr-node-linux-x64-gnu`. The previous
+`@okmanideep/darwin-arm64` and `@okmanideep/linux-x64-gnu` packages remain
+published and are deprecated. The binaries and renderer commit are unchanged
+from `1.0.2` (renderer `802e2925b69a2b8d74ea7e4220413658228580c4`, version
+`0.3.1`). The wrapper keeps the unscoped name `mmdr-node` and the public import
+stays `mmdr-node`. The account's 2FA is auth-and-writes with a **1Password
+passkey**, so publishing is approved in a browser, not with `--otp`: run
+`node scripts/publish.mjs` from Terminal.app/iTerm (not a captured/agent shell),
+and approve the `https://www.npmjs.com/auth/cli/<id>` URL npm prints for each
+package. See [`RELEASE.md`](RELEASE.md).
 
 ## Artifacts
 
 | Artifact | Size | SHA-256 |
 |:--|--:|:--|
-| `dist/mmdr-node-1.0.2.tgz` | 153,294 B | `6a9a655b8c3c1c5e1709adfd87244e67b417e2b0ebb15546a83a7f9d8f18583e` |
-| `dist/okmanideep-darwin-arm64-1.0.2.tgz` | 3,498,622 B | `c6aeedc3c7175da2740171c79aa4130622d0cbbdfdd180951577c0c3179e61e3` |
-| `dist/okmanideep-linux-x64-gnu-1.0.2.tgz` | 3,823,750 B | `d8a05274b53893d2eb4e290c003c163d9e808174494927925c7ed1695b39de65` |
+| `dist/mmdr-node-1.0.3.tgz` | 153,145 B | `47d811a6028405da39deafe3b95abb81a0555a069a56391546074faa6c2ad04c` |
+| `dist/okmanideep-mmdr-node-darwin-arm64-1.0.3.tgz` | 3,498,631 B | `4213464cf17ee4a2db4b9c2cf6cb373c05214e5576ffeae86d666e5d13d1598e` |
+| `dist/okmanideep-mmdr-node-linux-x64-gnu-1.0.3.tgz` | 3,823,758 B | `0f356922d3334f2f2abcaf67b9d01e51f7b03c6e563ee6aa005ad87786c17767` |
 | `dist/MANIFEST.json` | — | records the above plus SRI integrity, source digest, binary/font hashes, renderer commit |
 
 Install on macOS arm64:
 
 ```bash
-npm install --ignore-scripts ./dist/mmdr-node-1.0.2.tgz ./dist/okmanideep-darwin-arm64-1.0.2.tgz
+npm install --ignore-scripts ./dist/mmdr-node-1.0.3.tgz ./dist/okmanideep-mmdr-node-darwin-arm64-1.0.3.tgz
 ```
 
-On Linux x64 glibc, use `okmanideep-linux-x64-gnu-1.0.2.tgz`.
+On Linux x64 glibc, use `okmanideep-mmdr-node-linux-x64-gnu-1.0.3.tgz`.
 
 ## Pins and digests
 
@@ -138,7 +134,7 @@ node ../mmdr-node/scripts/copy-binary.mjs darwin-arm64 /tmp/mmdr-build/release/m
 cd ../mmdr-node
 npm install --ignore-scripts --omit=optional
 mkdir -p node_modules/@okmanideep
-ln -sfn ../../packages/darwin-arm64 node_modules/@okmanideep/darwin-arm64  # or packages/linux-x64-gnu on Linux
+ln -sfn ../../packages/mmdr-node-darwin-arm64 node_modules/@okmanideep/mmdr-node-darwin-arm64  # or packages/mmdr-node-linux-x64-gnu on Linux
 npm test
 npm run pack:all
 npm run test:consumer

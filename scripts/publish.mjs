@@ -5,7 +5,7 @@
  *   node scripts/publish.mjs --dry-run   # tests + pack + verify + `npm publish --dry-run`
  *   node scripts/publish.mjs             # the same, then real publishes (platform first, wrapper last)
  *
- * Publish order is always: @okmanideep/<platform> tarballs first, bare `mmdr-node`
+ * Publish order is always: @okmanideep/mmdr-node-<platform> tarballs first, bare `mmdr-node`
  * last, so the wrapper's exact-version optionalDependencies always resolve.
  *
  * Flags: --dry-run, --skip-tests, --provenance, --no-provenance, --allow-dirty,
@@ -182,7 +182,7 @@ if (!dryRun) {
  * and retried releases are idempotent instead of failing with E403.
  */
 function isPublished (name, version) {
-  const result = run(npm, ['view', `${name}@${version}`, 'version'], { capture: true, allowFailure: true })
+  const result = run(npm, ['view', `${name}@${version}`, 'version', '--prefer-online'], { capture: true, allowFailure: true })
   if (result.status === 0) return true
   const output = `${result.stdout ?? ''}${result.stderr ?? ''}`
   if (/E404|not found|404 Not Found|is not in this registry/i.test(output)) return false
@@ -190,7 +190,7 @@ function isPublished (name, version) {
 }
 
 function registryIntegrity (name, version) {
-  const result = run(npm, ['view', `${name}@${version}`, 'dist.integrity'], { capture: true, allowFailure: true })
+  const result = run(npm, ['view', `${name}@${version}`, 'dist.integrity', '--prefer-online'], { capture: true, allowFailure: true })
   if (result.status !== 0) return null
   const value = `${result.stdout ?? ''}`.trim().replace(/^['"]|['"]$/g, '')
   return value || null
@@ -205,6 +205,44 @@ function verifyPublishedIntegrity (entry) {
       'npm versions are immutable; bump the version and repack instead of reusing published content.'
   )
   return remote
+}
+
+function sleep (milliseconds) {
+  return new Promise((resolve) => setTimeout(resolve, milliseconds))
+}
+
+async function waitForPublishedIntegrity (entry, timeoutMs = 300000, intervalMs = 5000) {
+  const deadline = Date.now() + timeoutMs
+  while (Date.now() < deadline) {
+    const remote = registryIntegrity(entry.name, entry.version)
+    if (remote === entry.integrity) return remote
+    if (remote) {
+      assert(
+        remote === entry.integrity,
+        `${entry.name}@${entry.version} registry integrity ${remote} does not match local packed tarball ${entry.integrity}. ` +
+          'npm versions are immutable; bump the version and repack instead of reusing published content.'
+      )
+    }
+    await sleep(intervalMs)
+  }
+  fatal(`timed out waiting for ${entry.name}@${entry.version} registry integrity`)
+}
+
+function verifyOptionalDependenciesOnRegistry (entry, platformTarballs) {
+  const dependencies = Object.entries(entry.packed.optionalDependencies ?? {})
+  assert(dependencies.length > 0, `${entry.name}@${entry.version} has no optionalDependencies`)
+  for (const [name, version] of dependencies) {
+    assert(version === entry.version, `${entry.name}@${entry.version} pins ${name}@${version}; expected ${entry.version}`)
+    const platform = platformTarballs.find((candidate) => candidate.name === name)
+    assert(platform, `${entry.name}@${entry.version} references ${name}, which is not part of this release`)
+    const remote = registryIntegrity(name, version)
+    assert(remote, `optionalDependency ${name}@${version} does not resolve on the registry`)
+    assert(
+      remote === platform.integrity,
+      `optionalDependency ${name}@${version} registry integrity ${remote} does not match packed tarball ${platform.integrity}`
+    )
+    console.log(`  ✓ optionalDependency ${name}@${version} resolves with matching integrity`)
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -414,6 +452,10 @@ if (!dryRun && pending.length > 0) {
 
 step(dryRun ? 'Publishing (dry run, in dependency order)' : 'Publishing (in dependency order)')
 for (const entry of pending) {
+  if (!dryRun && entry.name === rootPackage.name) {
+    step('Checking wrapper optionalDependencies resolve on the registry')
+    verifyOptionalDependenciesOnRegistry(entry, tarballs.filter((candidate) => candidate.name !== rootPackage.name))
+  }
   const flags = dryRun ? ['--dry-run'] : [...provenance, ...otp, '--tag', distTag]
   // Absolute path: a relative tarball path is mis-parsed as a git spec by npm.
   const args = ['publish', entry.path, ...flags, ...access]
@@ -462,7 +504,7 @@ for (const entry of pending) {
     console.log(`  ✓ ${entry.name}@${entry.version} ${dryRun ? 'verified (dry run)' : 'published'}`)
   }
   if (!dryRun) {
-    const remote = verifyPublishedIntegrity(entry)
+    const remote = await waitForPublishedIntegrity(entry)
     console.log(`  ✓ registry integrity matches packed tarball: ${remote}`)
   }
 }

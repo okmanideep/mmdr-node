@@ -106,7 +106,7 @@ test('unsupported and missing native packages produce clear errors', async () =>
     () => resolveNativeBinary(detectPlatform({ platform: 'darwin', arch: 'arm64' }), { resolve: () => { throw new Error('not found') } }),
     (error) => {
       assert.equal(error.code, 'NATIVE_PACKAGE_MISSING')
-      assert.match(error.message, /@okmanideep\/darwin-arm64/)
+      assert.match(error.message, /@okmanideep\/mmdr-node-darwin-arm64/)
       return true
     }
   )
@@ -114,7 +114,7 @@ test('unsupported and missing native packages produce clear errors', async () =>
   const directory = await fsp.mkdtemp(path.join(os.tmpdir(), 'mmdr-node-pkg-test-'))
   try {
     const packageJson = path.join(directory, 'package.json')
-    await fsp.writeFile(packageJson, JSON.stringify({ name: '@okmanideep/darwin-arm64', version: '1.0.2' }))
+    await fsp.writeFile(packageJson, JSON.stringify({ name: '@okmanideep/mmdr-node-darwin-arm64', version: '1.0.3' }))
     assert.throws(
       () => resolveNativeBinary(detectPlatform({ platform: 'darwin', arch: 'arm64' }), { resolve: () => packageJson }),
       (error) => {

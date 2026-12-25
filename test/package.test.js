@@ -12,7 +12,7 @@ const rootPackage = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 
 
 test('wrapper and platform package versions stay synchronized', () => {
   for (const descriptor of Object.values(SUPPORTED_PLATFORMS)) {
-    const packageDir = path.join(root, 'packages', descriptor.os === 'darwin' ? `${descriptor.os}-${descriptor.cpu}` : `${descriptor.os}-${descriptor.cpu}-${descriptor.libc === 'glibc' ? 'gnu' : descriptor.libc}`)
+    const packageDir = path.join(root, 'packages', descriptor.package.split('/')[1])
     const pkg = JSON.parse(fs.readFileSync(path.join(packageDir, 'package.json'), 'utf8'))
     assert.equal(pkg.name, descriptor.package)
     assert.equal(pkg.version, rootPackage.version)

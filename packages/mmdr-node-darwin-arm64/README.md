@@ -1,4 +1,4 @@
-# @okmanideep/darwin-arm64
+# @okmanideep/mmdr-node-darwin-arm64
 
 Pinned mmdr native binary for [`mmdr-node`](https://www.npmjs.com/package/mmdr-node)
 on macOS arm64.
@@ -10,4 +10,4 @@ on macOS arm64.
 - Cross-compiled on Ubuntu 24.04 with Rust 1.100.1 + Zig 0.16.0; minimum macOS 11.0
 
 This package is normally installed automatically as an optional dependency of
-`mmdr-node@1.0.2`. It is not intended to be used directly.
+`mmdr-node@1.0.3`. It is not intended to be used directly.

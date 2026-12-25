@@ -17,28 +17,23 @@ and returns a cacheable string.
 
 ## Release notes
 
-### 1.0.2 — canonical rebuild
+### 1.0.3 — product-named native packages
 
-Published `1.0.1` contents differ from the earlier local `1.0.1` artifacts:
-the npm registry wrapper added `themeVariables.fontSize` handling and updated
-its types/README, while the platform tarballs were rebuilt separately
-(`@okmanideep/linux-x64-gnu` binary `6a3aab34…`, `@okmanideep/darwin-arm64`
-binary `6fa90cdf…`). Version `1.0.1` was reused for different content and
-cannot be republished.
+The native platform packages are now named for the product:
 
-**Consumers should use `mmdr-node@1.0.2`** (and matching exact-version platform
-packages). `1.0.2` contains the canonical wrapper with `fontSize` support
-(number or CSS `'18px'` string), the current renderer binaries pinned to renderer
-commit `802e2925b69a2b8d74ea7e4220413658228580c4` (version `0.3.1`), and a
-single reproducible pack/publish pipeline. `dist/MANIFEST.json` records every
-tarball sha256, native binary sha256, font sha256, and renderer commit.
+- `@okmanideep/mmdr-node-darwin-arm64`
+- `@okmanideep/mmdr-node-linux-x64-gnu` (glibc)
+
+The previous `@okmanideep/darwin-arm64` and `@okmanideep/linux-x64-gnu`
+packages remain on npm for existing lockfiles but are deprecated. Consumers
+should install `mmdr-node@1.0.3`; the public import remains `mmdr-node`.
 
 ## Supported platforms
 
 | Platform | Package | Status |
 |:--|:--|:--|
-| macOS arm64 | `@okmanideep/darwin-arm64` | Verified on macOS 27.0.1 |
-| Linux x64, glibc ≥ 2.35 | `@okmanideep/linux-x64-gnu` | Verified on Ubuntu 24.04 |
+| macOS arm64 | `@okmanideep/mmdr-node-darwin-arm64` | Verified on macOS 27.0.1 |
+| Linux x64, glibc ≥ 2.35 | `@okmanideep/mmdr-node-linux-x64-gnu` | Verified on Ubuntu 24.04 |
 | macOS x64, Linux arm64, Linux musl, Windows | — | Not shipped; clear `PLATFORM_UNSUPPORTED` error |
 
 The wrapper selects the platform package through exact-version
@@ -50,10 +45,10 @@ versions are synchronized with `mmdr-node`'s version.
 From the packed tarballs in `dist/`:
 
 ```bash
-npm install --ignore-scripts ./mmdr-node-1.0.2.tgz ./okmanideep-darwin-arm64-1.0.2.tgz
+npm install --ignore-scripts ./mmdr-node-1.0.3.tgz ./okmanideep-mmdr-node-darwin-arm64-1.0.3.tgz
 ```
 
-On Linux x64, substitute `okmanideep-linux-x64-gnu-1.0.2.tgz`. When the packages
+On Linux x64, substitute `okmanideep-mmdr-node-linux-x64-gnu-1.0.3.tgz`. When the packages
 are published, a normal `npm install mmdr-node` installs the matching optional
 package automatically.
 
@@ -62,7 +57,7 @@ platform package. Missing optional packages produce:
 
 ```text
 MmdrError [NATIVE_PACKAGE_MISSING]: The optional native package
-@okmanideep/darwin-arm64@1.0.2 is not installed. Reinstall mmdr-node with optional
+@okmanideep/mmdr-node-darwin-arm64@1.0.3 is not installed. Reinstall mmdr-node with optional
 dependencies enabled ...
 ```
 
@@ -243,7 +238,7 @@ Cyrillic, and Chinese labels in both themes.
 ```bash
 npm install --ignore-scripts --omit=optional
 mkdir -p node_modules/@okmanideep
-ln -sfn ../../packages/darwin-arm64 node_modules/@okmanideep/darwin-arm64  # or packages/linux-x64-gnu on Linux
+ln -sfn ../../packages/mmdr-node-darwin-arm64 node_modules/@okmanideep/mmdr-node-darwin-arm64  # or packages/mmdr-node-linux-x64-gnu on Linux
 npm test
 npm run pack:all
 npm run test:consumer

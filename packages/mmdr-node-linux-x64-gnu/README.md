@@ -1,4 +1,4 @@
-# @okmanideep/linux-x64-gnu
+# @okmanideep/mmdr-node-linux-x64-gnu
 
 Pinned mmdr native binary for [`mmdr-node`](https://www.npmjs.com/package/mmdr-node)
 on Linux x64 with glibc.
@@ -11,4 +11,4 @@ on Linux x64 with glibc.
 - Maximum required glibc symbol version: `GLIBC_2.35` (Ubuntu 22.04 or newer)
 
 This package is normally installed automatically as an optional dependency of
-`mmdr-node@1.0.2`. It is not intended to be used directly.
+`mmdr-node@1.0.3`. It is not intended to be used directly.
