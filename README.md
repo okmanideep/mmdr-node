@@ -32,10 +32,10 @@ versions are synchronized with `mmdr-node`'s version.
 From the packed tarballs in `dist/`:
 
 ```bash
-npm install --ignore-scripts ./mmdr-node-1.0.0.tgz ./okmanideep-darwin-arm64-1.0.0.tgz
+npm install --ignore-scripts ./mmdr-node-1.0.1.tgz ./okmanideep-darwin-arm64-1.0.1.tgz
 ```
 
-On Linux x64, substitute `okmanideep-linux-x64-gnu-1.0.0.tgz`. When the packages
+On Linux x64, substitute `okmanideep-linux-x64-gnu-1.0.1.tgz`. When the packages
 are published, a normal `npm install mmdr-node` installs the matching optional
 package automatically.
 
@@ -44,7 +44,7 @@ platform package. Missing optional packages produce:
 
 ```text
 MmdrError [NATIVE_PACKAGE_MISSING]: The optional native package
-@okmanideep/darwin-arm64@1.0.0 is not installed. Reinstall mmdr-node with optional
+@okmanideep/darwin-arm64@1.0.1 is not installed. Reinstall mmdr-node with optional
 dependencies enabled ...
 ```
 

@@ -1,6 +1,6 @@
 # Releasing `mmdr-node`
 
-Three packages ship from this repository at the same version (`1.0.0` today):
+Three packages ship from this repository at the same version (`1.0.1` today):
 
 | Order | Package | Directory | Scope |
 |:--|:--|:--|:--|
@@ -31,7 +31,8 @@ package with an unresolvable native dependency.
   publishing (`id-token: write`).
 - `npm test`, `npm run pack:all`, and `node scripts/publish.mjs --dry-run` pass.
 
-Nothing is published to npm yet: an attempted publish returned `403` from the
+Version `1.0.0` of all three packages is published to npm; `1.0.1` is the next
+release. Before 2FA was enabled, an attempted publish returned `403` from the
 registry —
 
 ```text
@@ -73,9 +74,9 @@ package can never make the wrapper installable-but-broken.
 Verify afterwards:
 
 ```bash
-npm view @okmanideep/darwin-arm64@1.0.0 dist.integrity
-npm view @okmanideep/linux-x64-gnu@1.0.0 dist.integrity
-npm view mmdr-node@1.0.0 dist.integrity optionalDependencies
+npm view @okmanideep/darwin-arm64@1.0.1 dist.integrity
+npm view @okmanideep/linux-x64-gnu@1.0.1 dist.integrity
+npm view mmdr-node@1.0.1 dist.integrity optionalDependencies
 npm access list packages okmanideep    # @okmanideep/* should be listed as read-write
 ```
 
@@ -84,7 +85,7 @@ End-to-end registry install check from a scratch directory:
 ```bash
 mkdir -p /tmp/mmdr-consumer && cd /tmp/mmdr-consumer
 npm init -y
-npm install --ignore-scripts mmdr-node@1.0.0
+npm install --ignore-scripts mmdr-node@1.0.1
 node --input-type=module -e "import { renderMermaid } from 'mmdr-node'; console.log((await renderMermaid('flowchart TD\n A-->B')).length)"
 ```
 
@@ -173,8 +174,8 @@ workflow identity, and provenance attestations are produced automatically.
 3. Release:
 
    ```bash
-   git tag v1.0.0
-   git push origin v1.0.0
+   git tag v1.0.1
+   git push origin v1.0.1
    ```
 
    A manual `workflow_dispatch` run defaults to `dry_run: true`, so it can be
@@ -240,7 +241,7 @@ The wrapper package name `mmdr-node` is unscoped and unaffected by either path.
 
 `node scripts/publish.mjs --dry-run` executes, in order:
 
-1. Preflight: matching versions (`1.0.0`) across the wrapper and both platform
+1. Preflight: matching versions (`1.0.1`) across the wrapper and both platform
    packages, exact `optionalDependencies` pins, `publishConfig.access` on all
    three, `repository`/`homepage`/`bugs`, `os`/`cpu` metadata, and binary mode
    `755` on disk.

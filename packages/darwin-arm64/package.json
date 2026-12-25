@@ -1,6 +1,6 @@
 {
   "name": "@okmanideep/darwin-arm64",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Pinned mmdr native binary for mmdr-node on macOS arm64.",
   "os": [
     "darwin"
@@ -17,7 +17,7 @@
     "node": ">=20.11"
   },
   "license": "MIT",
-  "mmdrRendererCommit": "0eac54e5dd27844c677737c9e7ed4a124c3a058c",
+  "mmdrRendererCommit": "802e2925b69a2b8d74ea7e4220413658228580c4",
   "mmdrRendererVersion": "0.3.1",
   "author": "Manideep Polireddi <okmanideep@users.noreply.github.com> (https://github.com/okmanideep)",
   "keywords": [

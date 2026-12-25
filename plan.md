@@ -7,7 +7,7 @@ Create a publishable, locally installable Node package that renders Mermaid sour
 rendering; implement and test it now, but do not modify Mote or the renderer fork.
 
 Node is locked to **25.2.1** in `mise.toml`. Pin the renderer fork at commit
-`0eac54e5dd27844c677737c9e7ed4a124c3a058c` and record the binary/font hashes.
+`802e2925b69a2b8d74ea7e4220413658228580c4` and record the binary/font hashes.
 
 ## Required result
 

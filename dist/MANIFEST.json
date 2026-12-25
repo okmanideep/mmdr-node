@@ -1,7 +1,7 @@
 {
   "name": "mmdr-node",
-  "version": "1.0.0",
-  "rendererCommit": "0eac54e5dd27844c677737c9e7ed4a124c3a058c",
+  "version": "1.0.1",
+  "rendererCommit": "802e2925b69a2b8d74ea7e4220413658228580c4",
   "rendererVersion": "0.3.1",
   "font": {
     "file": "fonts/JetBrainsMono-Regular.ttf",
@@ -11,30 +11,30 @@
   "tarballs": [
     {
       "name": "mmdr-node",
-      "version": "1.0.0",
-      "file": "mmdr-node-1.0.0.tgz",
-      "sha256": "10bb52c2db01753cba96a6529dfc2ae80f0aec0cf37fa196ccb9830459f18e33",
-      "size": 152535,
+      "version": "1.0.1",
+      "file": "mmdr-node-1.0.1.tgz",
+      "sha256": "145d1511f97a736b5042966609779fb3af6ee0b7d15dbcc6610dee0d9482a9ea",
+      "size": 152534,
       "files": 18
     },
     {
       "name": "@okmanideep/darwin-arm64",
-      "version": "1.0.0",
-      "file": "okmanideep-darwin-arm64-1.0.0.tgz",
-      "sha256": "a34753b50a53909ee1ca00776d8ee51970f8e7285fa7b53b946f1168f2bc0495",
-      "size": 3497826,
-      "binarySha256": "b06b0adab61efab2fcc36f7880524b074f2ab1c5ede134c371f85b9e3c276d1a",
+      "version": "1.0.1",
+      "file": "okmanideep-darwin-arm64-1.0.1.tgz",
+      "sha256": "5859d63402fa9fad7214be6234e1e3454fe1058b74db784cbbe9350a3a2c8a89",
+      "size": 3498620,
+      "binarySha256": "6fa90cdf893ba558ad7151c001baaa4eeeba70528d5648956e4fc16febfe6106",
       "binaryMode": "755",
       "platform": "darwin-arm64",
       "files": 4
     },
     {
       "name": "@okmanideep/linux-x64-gnu",
-      "version": "1.0.0",
-      "file": "okmanideep-linux-x64-gnu-1.0.0.tgz",
-      "sha256": "ff420843b4697bb8d765e7c0100b4889d5e174b749bd88f42e69a2a99b13c2af",
-      "size": 3821909,
-      "binarySha256": "1a68860ef299445976c926d1639342ef970eb51cd2100eeaf7d9ad847e69406b",
+      "version": "1.0.1",
+      "file": "okmanideep-linux-x64-gnu-1.0.1.tgz",
+      "sha256": "bc69b43d3643eaaad7f66c17db9b1da4c9d6780827991a64b36625c4b5682178",
+      "size": 3823748,
+      "binarySha256": "e5f2aa11b35547968a6693dc8644bb20dc10cf5569750a3d156e5a54a51a65ee",
       "binaryMode": "755",
       "platform": "linux-x64-gnu",
       "files": 4

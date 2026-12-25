@@ -1,4 +1,4 @@
-# Handoff: `mmdr-node` (1.0.0)
+# Handoff: `mmdr-node` (1.0.1)
 
 Status: **complete and usable from the packed tarballs** in `dist/`. Mote and
 `../mermaid-rs-renderer` was not modified.
@@ -7,7 +7,8 @@ Release status: sources are committed and pushed to
 <https://github.com/okmanideep/mmdr-node> (public, `main`). The platform
 packages publish under the npm user scope `@okmanideep/*`
 (`@okmanideep/darwin-arm64`, `@okmanideep/linux-x64-gnu`); the wrapper keeps the
-unscoped name `mmdr-node`. No version has been published to npm yet. The
+unscoped name `mmdr-node`. Version `1.0.0` is published to npm; `1.0.1`
+ships the refreshed renderer binaries. The
 account's 2FA is auth-and-writes with a **1Password passkey**, so publishing is
 approved in a browser, not with `--otp`: run `node scripts/publish.mjs` from
 Terminal.app/iTerm (not a captured/agent shell), and approve the
@@ -19,29 +20,29 @@ the whole pipeline without uploading. See [`RELEASE.md`](RELEASE.md).
 
 | Artifact | Size | SHA-256 |
 |:--|--:|:--|
-| `dist/mmdr-node-1.0.0.tgz` | 152,535 B | `10bb52c2db01753cba96a6529dfc2ae80f0aec0cf37fa196ccb9830459f18e33` |
-| `dist/okmanideep-darwin-arm64-1.0.0.tgz` | 3,497,826 B | `a34753b50a53909ee1ca00776d8ee51970f8e7285fa7b53b946f1168f2bc0495` |
-| `dist/okmanideep-linux-x64-gnu-1.0.0.tgz` | 3,821,909 B | `ff420843b4697bb8d765e7c0100b4889d5e174b749bd88f42e69a2a99b13c2af` |
+| `dist/mmdr-node-1.0.1.tgz` | 152,534 B | `145d1511f97a736b5042966609779fb3af6ee0b7d15dbcc6610dee0d9482a9ea` |
+| `dist/okmanideep-darwin-arm64-1.0.1.tgz` | 3,498,620 B | `5859d63402fa9fad7214be6234e1e3454fe1058b74db784cbbe9350a3a2c8a89` |
+| `dist/okmanideep-linux-x64-gnu-1.0.1.tgz` | 3,823,748 B | `bc69b43d3643eaaad7f66c17db9b1da4c9d6780827991a64b36625c4b5682178` |
 | `dist/MANIFEST.json` | — | records the above plus binary/font hashes |
 
 Install on macOS arm64:
 
 ```bash
-npm install --ignore-scripts ./dist/mmdr-node-1.0.0.tgz ./dist/okmanideep-darwin-arm64-1.0.0.tgz
+npm install --ignore-scripts ./dist/mmdr-node-1.0.1.tgz ./dist/okmanideep-darwin-arm64-1.0.1.tgz
 ```
 
-On Linux x64 glibc, use `okmanideep-linux-x64-gnu-1.0.0.tgz`.
+On Linux x64 glibc, use `okmanideep-linux-x64-gnu-1.0.1.tgz`.
 
 ## Pins and digests
 
-- Renderer fork: `0eac54e5dd27844c677737c9e7ed4a124c3a058c`, version `0.3.1`
+- Renderer fork: `802e2925b69a2b8d74ea7e4220413658228580c4`, version `0.3.1`
 - Font: official static JetBrains Mono Regular **v2.304**
   - Source: `https://raw.githubusercontent.com/JetBrains/JetBrainsMono/v2.304/fonts/ttf/JetBrainsMono-Regular.ttf`
   - Family name: `JetBrains Mono` (verified with `fc-scan`)
   - TTF SHA-256: `a0bf60ef0f83c5ed4d7a75d45838548b1f6873372dfac88f71804491898d138f`
   - OFL SHA-256: `30f0c136e3c88e422d0791acd97238870f9054a9729bc34cf2ff0d4ed8cac4ad`
-- Darwin arm64 binary SHA-256: `b06b0adab61efab2fcc36f7880524b074f2ab1c5ede134c371f85b9e3c276d1a`
-- Linux x64 glibc binary SHA-256: `1a68860ef299445976c926d1639342ef970eb51cd2100eeaf7d9ad847e69406b`
+- Darwin arm64 binary SHA-256: `6fa90cdf893ba558ad7151c001baaa4eeeba70528d5648956e4fc16febfe6106`
+- Linux x64 glibc binary SHA-256: `e5f2aa11b35547968a6693dc8644bb20dc10cf5569750a3d156e5a54a51a65ee`
   - Built on Ubuntu 24.04 with Rust 1.100.1 (zig-linked); glibc target ≥ 2.35
 
 ## Verified

@@ -4,7 +4,7 @@
 
 `mmdr-node` distributes prebuilt binaries from
 [`okmanideep/mermaid-rs-renderer`](https://github.com/okmanideep/mermaid-rs-renderer),
-pinned at commit `0eac54e5dd27844c677737c9e7ed4a124c3a058c` (version `0.3.1`).
+pinned at commit `802e2925b69a2b8d74ea7e4220413658228580c4` (version `0.3.1`).
 
 The renderer is MIT licensed. Its license text is reproduced below.
 
