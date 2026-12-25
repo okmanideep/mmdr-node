@@ -4,6 +4,7 @@ import { createRequire } from 'node:module'
 import { ErrorCodes, MmdrError } from './errors.js'
 
 const require = createRequire(import.meta.url)
+const WRAPPER_VERSION = require('../package.json').version
 
 /** Pinned mmdr renderer commit used by every platform package. */
 export const RENDERER_COMMIT = '802e2925b69a2b8d74ea7e4220413658228580c4'
@@ -78,9 +79,9 @@ export function resolveNativeBinary (platform = detectPlatform(), options = {}) 
   } catch (cause) {
     throw new MmdrError(
       ErrorCodes.NATIVE_PACKAGE_MISSING,
-      `The optional native package ${descriptor.package}@1.0.1 is not installed. ` +
+      `The optional native package ${descriptor.package}@${WRAPPER_VERSION} is not installed. ` +
         'Reinstall mmdr-node with optional dependencies enabled (do not use --omit=optional), ' +
-        `or install ${descriptor.package}@1.0.1 explicitly.`,
+        `or install ${descriptor.package}@${WRAPPER_VERSION} explicitly.`,
       { cause }
     )
   }

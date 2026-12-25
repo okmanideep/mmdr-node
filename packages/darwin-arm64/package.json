@@ -1,6 +1,6 @@
 {
   "name": "@okmanideep/darwin-arm64",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Pinned mmdr native binary for mmdr-node on macOS arm64.",
   "os": [
     "darwin"

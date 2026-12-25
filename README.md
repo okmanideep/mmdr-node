@@ -15,6 +15,24 @@ and returns a cacheable string.
 - **Untrusted-SVG checks:** scripts, event handlers, external resources, and
   malformed tags are rejected before a string is returned
 
+## Release notes
+
+### 1.0.2 — canonical rebuild
+
+Published `1.0.1` contents differ from the earlier local `1.0.1` artifacts:
+the npm registry wrapper added `themeVariables.fontSize` handling and updated
+its types/README, while the platform tarballs were rebuilt separately
+(`@okmanideep/linux-x64-gnu` binary `6a3aab34…`, `@okmanideep/darwin-arm64`
+binary `6fa90cdf…`). Version `1.0.1` was reused for different content and
+cannot be republished.
+
+**Consumers should use `mmdr-node@1.0.2`** (and matching exact-version platform
+packages). `1.0.2` contains the canonical wrapper with `fontSize` support
+(number or CSS `'18px'` string), the current renderer binaries pinned to renderer
+commit `802e2925b69a2b8d74ea7e4220413658228580c4` (version `0.3.1`), and a
+single reproducible pack/publish pipeline. `dist/MANIFEST.json` records every
+tarball sha256, native binary sha256, font sha256, and renderer commit.
+
 ## Supported platforms
 
 | Platform | Package | Status |
@@ -32,10 +50,10 @@ versions are synchronized with `mmdr-node`'s version.
 From the packed tarballs in `dist/`:
 
 ```bash
-npm install --ignore-scripts ./mmdr-node-1.0.1.tgz ./okmanideep-darwin-arm64-1.0.1.tgz
+npm install --ignore-scripts ./mmdr-node-1.0.2.tgz ./okmanideep-darwin-arm64-1.0.2.tgz
 ```
 
-On Linux x64, substitute `okmanideep-linux-x64-gnu-1.0.1.tgz`. When the packages
+On Linux x64, substitute `okmanideep-linux-x64-gnu-1.0.2.tgz`. When the packages
 are published, a normal `npm install mmdr-node` installs the matching optional
 package automatically.
 
@@ -44,7 +62,7 @@ platform package. Missing optional packages produce:
 
 ```text
 MmdrError [NATIVE_PACKAGE_MISSING]: The optional native package
-@okmanideep/darwin-arm64@1.0.1 is not installed. Reinstall mmdr-node with optional
+@okmanideep/darwin-arm64@1.0.2 is not installed. Reinstall mmdr-node with optional
 dependencies enabled ...
 ```
 
@@ -93,7 +111,7 @@ packaged measurement face. Use `theme: 'light'` for Mote's light theme.
 | Option | Default | Meaning |
 |:--|:--|:--|
 | `theme` | `'light'` | `'light'`, `'dark'`, or `'default'` (mmdr default palette) |
-| `themeVariables` | `{}` | Mermaid-style overrides; Mote's `mainBkg` is supported |
+| `themeVariables` | `{}` | Mermaid-style overrides; Mote's `mainBkg` is supported, and `fontSize` takes a px number or `'18px'` string |
 | `timeoutMs` | `10000` | End-to-end bound, including queue wait; 1–120000 |
 | `signal` | — | `AbortSignal`; cancels this caller and kills the child if no callers remain |
 | `maxOutputBytes` | 5 MiB | Renderer stdout cap; 1 KiB–32 MiB |
@@ -102,6 +120,15 @@ packaged measurement face. Use `theme: 'light'` for Mote's light theme.
 | `fontFiles` | `[]` | Extra repeatable fallback faces; packaged regular face is always first |
 
 Source is capped at 1 MiB.
+
+`themeVariables.fontSize` accepts a number of pixels (for example `18`) or a
+CSS pixel string (for example `'18px'`). Both are normalized to the numeric
+pixel size the renderer expects:
+
+```js
+await renderMermaid(source, { themeVariables: { fontSize: 18 } })
+await renderMermaid(source, { themeVariables: { fontSize: '18px' } })
+```
 
 ### Errors
 
@@ -188,9 +215,9 @@ On macOS 27.0.1 / arm64, Node 25.2.1, with the packaged binary and face:
 | First flowchart render (cold process, warm font cache) | ~113 ms |
 | Uncached flowchart render, median of 10 | ~105 ms |
 | Cached flowchart render | sub-millisecond |
-| Full local test suite (24 tests) | ~3.2 s |
+| Full local test suite (26 tests) | ~3.2 s |
 
-Linux x64 (Ubuntu 24.04, Node 26.13.0) runs the same 24 tests in ~0.8 s.
+Linux x64 (Ubuntu 24.04, Node 26.13.0) runs the same 26 tests in ~0.8 s.
 Cross-host fixture SVGs are byte-identical for flowchart, sequence, gantt,
 Cyrillic, and Chinese labels in both themes.
 

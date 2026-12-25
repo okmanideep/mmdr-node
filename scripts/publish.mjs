@@ -26,6 +26,8 @@ import path from 'node:path'
 import { createHash } from 'node:crypto'
 import { execFileSync, spawnSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
+import { RENDERER_COMMIT, RENDERER_VERSION } from '../src/platform.js'
+import { sha256File as sha256, integrityFile, packageSourceDigest } from './release-utils.mjs'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const dist = path.join(root, 'dist')
@@ -81,10 +83,6 @@ function run (command, args, options = {}) {
 
 function readJson (file) {
   return JSON.parse(fs.readFileSync(file, 'utf8'))
-}
-
-function sha256 (file) {
-  return createHash('sha256').update(fs.readFileSync(file)).digest('hex')
 }
 
 function assert (condition, message) {
@@ -144,6 +142,10 @@ const platformPackages = platformDirs.map((dir) => ({
   pkg: readJson(path.join(root, 'packages', dir, 'package.json'))
 }))
 
+const allVersions = [rootPackage.version, ...platformPackages.map(({ pkg }) => pkg.version)]
+assert(new Set(allVersions).size === 1, `wrapper and platform package versions must be equal; found ${allVersions.join(', ')}`)
+console.log(`  ✓ all ${allVersions.length} packages report version ${rootPackage.version}`)
+
 for (const { directory, pkg } of platformPackages) {
   assert(pkg.version === rootPackage.version, `${pkg.name}@${pkg.version} does not match wrapper version ${rootPackage.version}`)
   const pinned = rootPackage.optionalDependencies?.[pkg.name]
@@ -187,6 +189,24 @@ function isPublished (name, version) {
   return false
 }
 
+function registryIntegrity (name, version) {
+  const result = run(npm, ['view', `${name}@${version}`, 'dist.integrity'], { capture: true, allowFailure: true })
+  if (result.status !== 0) return null
+  const value = `${result.stdout ?? ''}`.trim().replace(/^['"]|['"]$/g, '')
+  return value || null
+}
+
+function verifyPublishedIntegrity (entry) {
+  const remote = registryIntegrity(entry.name, entry.version)
+  assert(remote, `could not read registry integrity for ${entry.name}@${entry.version}`)
+  assert(
+    remote === entry.integrity,
+    `${entry.name}@${entry.version} registry integrity ${remote} does not match local packed tarball ${entry.integrity}. ` +
+      'npm versions are immutable; bump the version and repack instead of reusing published content.'
+  )
+  return remote
+}
+
 // ---------------------------------------------------------------------------
 // 2. Tests
 // ---------------------------------------------------------------------------
@@ -198,17 +218,49 @@ if (!skipTests) {
 }
 
 // ---------------------------------------------------------------------------
-// 3. Pack all three packages and regenerate dist/MANIFEST.json
+// 3. Pack once; publish.mjs reuses matching dist/ artifacts without rebuilding.
 // ---------------------------------------------------------------------------
-step('Packing wrapper + platform packages (npm run pack:all)')
-run(npm, ['run', 'pack:all'])
-
 const manifestPath = path.join(dist, 'MANIFEST.json')
+
+function distArtifactsCurrent () {
+  if (!fs.existsSync(manifestPath)) return false
+  try {
+    const existing = readJson(manifestPath)
+    if (existing.version !== rootPackage.version || !Array.isArray(existing.tarballs)) return false
+    if (existing.tarballs.length !== platformPackages.length + 1) return false
+    for (const entry of existing.tarballs) {
+      const file = path.join(dist, entry.file)
+      if (!fs.existsSync(file)) return false
+      const packageDir = entry.name === rootPackage.name ? root : path.join(root, 'packages', entry.platform ?? '')
+      const pkg = readJson(path.join(packageDir, 'package.json'))
+      if (entry.sourceDigest !== packageSourceDigest(packageDir, pkg)) return false
+    }
+    return true
+  } catch {
+    return false
+  }
+}
+
+const reuseArtifacts = distArtifactsCurrent()
+if (reuseArtifacts) {
+  step('Using already-packed artifacts from dist/ (no rebuild before publish)')
+} else {
+  step('Packing wrapper + platform packages once (npm run pack:all)')
+  run(npm, ['run', 'pack:all'])
+}
+
 assert(fs.existsSync(manifestPath), 'pack:all did not write dist/MANIFEST.json')
 const manifest = readJson(manifestPath)
 assert(manifest.name === rootPackage.name, `MANIFEST name ${manifest.name} does not match ${rootPackage.name}`)
 assert(manifest.version === rootPackage.version, `MANIFEST version ${manifest.version} does not match ${rootPackage.version}`)
+assert(manifest.rendererCommit === RENDERER_COMMIT, `MANIFEST rendererCommit ${manifest.rendererCommit} does not match source ${RENDERER_COMMIT}`)
+assert(manifest.rendererVersion === RENDERER_VERSION, `MANIFEST rendererVersion ${manifest.rendererVersion} does not match source ${RENDERER_VERSION}`)
 assert(Array.isArray(manifest.tarballs), 'MANIFEST.tarballs is missing')
+
+if (!dryRun && !allowDirty) {
+  const status = run('git', ['status', '--porcelain'], { capture: true }).stdout.trim()
+  if (status) fatal(`working tree is dirty after packing; commit the source and dist/MANIFEST.json before publishing (or pass --allow-dirty):\n${status}`)
+}
 
 // ---------------------------------------------------------------------------
 // 4. Verify hashes, contents, and binary modes for every tarball
@@ -226,7 +278,11 @@ const tarballs = manifest.tarballs.map((entry) => {
   assert(packed.name === entry.name, `${entry.file} contains ${packed.name}, MANIFEST says ${entry.name}`)
   assert(packed.version === entry.version, `${entry.file} contains ${packed.version}, MANIFEST says ${entry.version}`)
   assert(entry.version === rootPackage.version, `${entry.file} version ${entry.version} != ${rootPackage.version}`)
-  return { ...entry, path: file, names, packed }
+  const packageDir = entry.name === rootPackage.name ? root : path.join(root, 'packages', entry.platform ?? '')
+  const pkg = readJson(path.join(packageDir, 'package.json'))
+  const sourceDigest = packageSourceDigest(packageDir, pkg)
+  assert(entry.sourceDigest === sourceDigest, `${entry.file} was not packed from the current source tree (MANIFEST sourceDigest ${entry.sourceDigest} != ${sourceDigest}); run npm run pack:all`)
+  return { ...entry, path: file, names, packed, integrity: integrityFile(file) }
 })
 
 const rootTarball = tarballs.find((entry) => entry.name === rootPackage.name)
@@ -314,17 +370,19 @@ if (!dryRun && !provenanceEnabled) {
   console.log('\n  note: publishing without --provenance (local run). CI (GitHub Actions) publishes with provenance.')
 }
 
-step('Checking which versions are already on the registry')
-const pending = publishTargets.filter((entry) => {
+step('Checking registry state and published tarball integrity')
+const pending = []
+for (const entry of publishTargets) {
   if (!isPublished(entry.name, entry.version)) {
-    console.log(`  → ${entry.name}@${entry.version} not published yet`)
-    return true
+    console.log(`  → ${entry.name}@${entry.version} not published yet (local integrity ${entry.integrity.slice(0, 24)}…)`)
+    pending.push(entry)
+    continue
   }
-  console.log(`  ✓ ${entry.name}@${entry.version} already published — skipping (npm versions are immutable)`)
-  return false
-})
+  const remote = verifyPublishedIntegrity(entry)
+  console.log(`  ✓ ${entry.name}@${entry.version} already published with matching integrity ${remote.slice(0, 24)}… — skipping`)
+}
 if (pending.length === 0) {
-  console.log(`\nNothing to publish; ${rootPackage.name}@${rootPackage.version} is already fully released.`)
+  console.log(`\nNothing to publish; ${rootPackage.name}@${rootPackage.version} is already fully released and integrity-verified.`)
 }
 if (!dryRun && pending.length > 0) {
   const auth = run(npm, ['whoami'], { capture: true, allowFailure: true })
@@ -394,15 +452,19 @@ for (const entry of pending) {
   }
   if (!capture) {
     console.log(`  ✓ ${entry.name}@${entry.version} published`)
-    continue
+  } else {
+    const printed = `${result.stdout ?? ''}${result.stderr ?? ''}`
+      .split('\n')
+      .filter((line) => /notice|publish|provenance|Tarball|integrity/i.test(line))
+      .slice(0, 12)
+      .join('\n')
+    if (printed) console.log(printed.replace(/^/gm, '    '))
+    console.log(`  ✓ ${entry.name}@${entry.version} ${dryRun ? 'verified (dry run)' : 'published'}`)
   }
-  const printed = `${result.stdout ?? ''}${result.stderr ?? ''}`
-    .split('\n')
-    .filter((line) => /notice|publish|provenance|Tarball|integrity/i.test(line))
-    .slice(0, 12)
-    .join('\n')
-  if (printed) console.log(printed.replace(/^/gm, '    '))
-  console.log(`  ✓ ${entry.name}@${entry.version} ${dryRun ? 'verified (dry run)' : 'published'}`)
+  if (!dryRun) {
+    const remote = verifyPublishedIntegrity(entry)
+    console.log(`  ✓ registry integrity matches packed tarball: ${remote}`)
+  }
 }
 
 console.log(`\n${dryRun ? 'Dry run complete' : 'Release complete'} — ${rootPackage.name}@${rootPackage.version}`)

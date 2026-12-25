@@ -2,8 +2,9 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { execFileSync } from 'node:child_process'
-import { createHash } from 'node:crypto'
 import { fileURLToPath } from 'node:url'
+import { RENDERER_COMMIT, RENDERER_VERSION } from '../src/platform.js'
+import { sha256File, packageSourceDigest } from './release-utils.mjs'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const dist = path.join(root, 'dist')
@@ -25,10 +26,6 @@ function pack (cwd) {
   const filename = entries[0]?.filename
   if (!filename) throw new Error(`unexpected npm pack output from ${cwd}`)
   return path.join(dist, path.basename(filename))
-}
-
-function sha256 (file) {
-  return createHash('sha256').update(fs.readFileSync(file)).digest('hex')
 }
 
 function files (tarball) {
@@ -64,7 +61,8 @@ tarballs.push({
   version: rootPackage.version,
   file: path.basename(rootTarball),
   path: rootTarball,
-  sha256: sha256(rootTarball),
+  sha256: sha256File(rootTarball),
+  sourceDigest: packageSourceDigest(root, rootPackage),
   size: fs.statSync(rootTarball).size,
   files: rootFiles.length
 })
@@ -81,24 +79,26 @@ for (const platformKey of platformKeys) {
     version: pkg.version,
     file: path.basename(tarball),
     path: tarball,
-    sha256: sha256(tarball),
+    sha256: sha256File(tarball),
+    sourceDigest: packageSourceDigest(packageDir, pkg),
     size: fs.statSync(tarball).size,
-    binarySha256: sha256(path.join(packageDir, 'bin', 'mmdr')),
+    binarySha256: sha256File(path.join(packageDir, 'bin', 'mmdr')),
     binaryMode: (fs.statSync(path.join(packageDir, 'bin', 'mmdr')).mode & 0o777).toString(8),
     platform: platformKey,
     files: entries.length
   })
 }
 
+const fontFile = path.join(root, 'fonts', 'JetBrainsMono-Regular.ttf')
 const manifest = {
   name: rootPackage.name,
   version: rootPackage.version,
-  rendererCommit: '802e2925b69a2b8d74ea7e4220413658228580c4',
-  rendererVersion: '0.3.1',
+  rendererCommit: RENDERER_COMMIT,
+  rendererVersion: RENDERER_VERSION,
   font: {
     file: 'fonts/JetBrainsMono-Regular.ttf',
     version: '2.304',
-    sha256: 'a0bf60ef0f83c5ed4d7a75d45838548b1f6873372dfac88f71804491898d138f'
+    sha256: sha256File(fontFile)
   },
   tarballs: tarballs.map(({ path: _path, ...rest }) => rest)
 }

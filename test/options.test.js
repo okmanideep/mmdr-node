@@ -30,6 +30,13 @@ test('normalizes Mote themes and pins the packaged font family', () => {
   assert.equal(overridden.themeVariables.textColor, '#ffffff')
 })
 
+test('normalizes themeVariables.fontSize from numbers and CSS px strings', () => {
+  assert.equal(normalizeOptions({ themeVariables: { fontSize: 18 } }).themeVariables.fontSize, 18)
+  assert.equal(normalizeOptions({ themeVariables: { fontSize: '18px' } }).themeVariables.fontSize, 18)
+  assert.equal(normalizeOptions({ themeVariables: { fontSize: ' 17.5px ' } }).themeVariables.fontSize, 17.5)
+  assert.equal(normalizeOptions({ themeVariables: { fontSize: '20' } }).themeVariables.fontSize, 20)
+})
+
 test('rejects invalid options explicitly', () => {
   const cases = [
     [null, /plain object/],
@@ -40,6 +47,11 @@ test('rejects invalid options explicitly', () => {
     [{ maxOutputBytes: 1 }, /maxOutputBytes/],
     [{ idPrefix: '1bad' }, /idPrefix/],
     [{ themeVariables: { x: 1 } }, /must be a non-empty string/],
+    [{ themeVariables: { fontSize: 0 } }, /positive pixel size/],
+    [{ themeVariables: { fontSize: -2 } }, /positive pixel size/],
+    [{ themeVariables: { fontSize: 'large' } }, /positive pixel size/],
+    [{ themeVariables: { fontSize: '18em' } }, /positive pixel size/],
+    [{ themeVariables: { fontSize: {} } }, /positive pixel size/],
     [{ signal: {} }, /AbortSignal/],
     [{ fontFiles: 'x' }, /fontFiles/]
   ]
@@ -102,7 +114,7 @@ test('unsupported and missing native packages produce clear errors', async () =>
   const directory = await fsp.mkdtemp(path.join(os.tmpdir(), 'mmdr-node-pkg-test-'))
   try {
     const packageJson = path.join(directory, 'package.json')
-    await fsp.writeFile(packageJson, JSON.stringify({ name: '@okmanideep/darwin-arm64', version: '1.0.1' }))
+    await fsp.writeFile(packageJson, JSON.stringify({ name: '@okmanideep/darwin-arm64', version: '1.0.2' }))
     assert.throws(
       () => resolveNativeBinary(detectPlatform({ platform: 'darwin', arch: 'arm64' }), { resolve: () => packageJson }),
       (error) => {

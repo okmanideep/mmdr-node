@@ -34,6 +34,22 @@ function isPlainObject (value) {
   return proto === Object.prototype || proto === null
 }
 
+// The renderer reads `fontSize` as a number of pixels, while Mermaid themes write
+// it as a CSS size string. Accept both and normalize to the number mmdr expects.
+const NUMERIC_THEME_VARIABLES = new Set(['fontSize'])
+
+function fontSizePx (value, key) {
+  const pixels = typeof value === 'number'
+    ? value
+    : typeof value === 'string'
+      ? Number((/^(\d+(?:\.\d+)?)(?:px)?$/.exec(value.trim()) ?? [])[1])
+      : Number.NaN
+  if (!Number.isFinite(pixels) || pixels <= 0) {
+    throw invalidArgument(`options.themeVariables.${key} must be a positive pixel size such as "18px"`)
+  }
+  return pixels
+}
+
 function validateSignal (signal) {
   if (signal === undefined) return undefined
   if (
@@ -50,11 +66,15 @@ function validateSignal (signal) {
 
 function validateThemeVariables (themeVariables) {
   if (themeVariables === undefined) return {}
-  if (!isPlainObject(themeVariables)) throw invalidArgument('options.themeVariables must be a plain object of string values')
+  if (!isPlainObject(themeVariables)) throw invalidArgument('options.themeVariables must be a plain object of theme variables')
   const result = {}
   for (const [key, value] of Object.entries(themeVariables)) {
     if (!/^[A-Za-z][A-Za-z0-9_]*$/.test(key)) {
       throw invalidArgument(`options.themeVariables contains an invalid key: ${JSON.stringify(key)}`)
+    }
+    if (NUMERIC_THEME_VARIABLES.has(key)) {
+      result[key] = fontSizePx(value, key)
+      continue
     }
     if (typeof value !== 'string' || value.trim() === '') {
       throw invalidArgument(`options.themeVariables.${key} must be a non-empty string`)

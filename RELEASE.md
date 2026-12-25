@@ -1,6 +1,6 @@
 # Releasing `mmdr-node`
 
-Three packages ship from this repository at the same version (`1.0.1` today):
+Three packages ship from this repository at the same version (`1.0.2` today):
 
 | Order | Package | Directory | Scope |
 |:--|:--|:--|:--|
@@ -12,6 +12,34 @@ Platform packages **must** be published first: the wrapper pins them with exact
 `optionalDependencies`, so an early wrapper publish produces an installable
 package with an unresolvable native dependency.
 
+## Release notes
+
+### 1.0.1 drift and why 1.0.2 exists
+
+Published `mmdr-node@1.0.1` does **not** match the earlier local `1.0.1`
+tarballs. The registry wrapper includes `themeVariables.fontSize` support and
+updated `types/index.d.ts`/README, while both platform packages were rebuilt
+separately: the registry `@okmanideep/linux-x64-gnu` binary is
+`6a3aab34…` (earlier local dist `e5f2aa11…`), and
+`@okmanideep/darwin-arm64` differed in size/Mach-O flags (`7,762,368` vs
+`7,567,136` bytes canonical at `6fa90cdf…`). Version `1.0.1` was reused for
+different content and npm will not allow republishing it.
+
+**Consumers should use `1.0.2`.** `1.0.1` should be treated as drifted
+historical content. The canonical `1.0.2` sources combine the registry wrapper
+with `fontSize` support and the current native binaries from commit `f7c9848`
+(renderer `802e2925b69a2b8d74ea7e4220413658228580c4`, version `0.3.1`):
+darwin-arm64 `6fa90cdf893ba558ad7151c001baaa4eeeba70528d5648956e4fc16febfe6106`,
+linux-x64-gnu `6a3aab34bd9ef20d22b8163632264bab4c115899d30e3bd7e340c97b4ba39eeb`.
+
+The release driver now packs once and reuses those exact `dist/` tarballs
+(verifying each tarball against the current source tree via `sourceDigest`).
+`dist/MANIFEST.json` records every tarball sha256 + SRI integrity, binary
+sha256, font sha256, and renderer commit/version. Before skipping an already
+published version it compares `npm view <pkg>@<version> dist.integrity` with the
+packed tarball and fails on mismatch; after publishing it verifies the same
+digest from the registry. All three package versions must be equal.
+
 ## Current state
 
 - Scope resolved: the platform packages publish as `@okmanideep/*`, the npm user
@@ -22,17 +50,21 @@ package with an unresolvable native dependency.
 - `package.json` / `packages/*/package.json` metadata is complete: repository
   (`okmanideep/mmdr-node`, with `directory` for subpackages), homepage, bugs,
   author, keywords, and `publishConfig.access = "public"`.
-- `scripts/publish.mjs` runs tests, packs, verifies tarballs against
-  `dist/MANIFEST.json` (sha256, sizes, packed package.json, `bin/mmdr` mode
-  `755`, binary bytes), then publishes platform packages first and the wrapper
-  last. Versions already on the registry are skipped, so retries and re-tagging
-  are idempotent instead of failing with `E403`.
+- `scripts/publish.mjs` runs tests, packs once (or reuses matching `dist/`
+  artifacts without rebuilding), verifies tarballs against `dist/MANIFEST.json`
+  (sha256, sizes, source digest, packed package.json, `bin/mmdr` mode `755`,
+  binary bytes), asserts all three versions are equal, then publishes platform
+  packages first and the wrapper last. Versions already on the registry are
+  skipped only after their `dist.integrity` matches the local tarball; a
+  mismatch fails loudly (no silent reuse of drifted content). After each real
+  publish the registry integrity is verified again.
 - `.github/workflows/release.yml` publishes on `v*` tags with trusted
   publishing (`id-token: write`).
 - `npm test`, `npm run pack:all`, and `node scripts/publish.mjs --dry-run` pass.
 
-Version `1.0.0` of all three packages is published to npm; `1.0.1` is the next
-release. Before 2FA was enabled, an attempted publish returned `403` from the
+Version `1.0.0` and `1.0.1` of all three packages are published to npm.
+`1.0.1` had wrapper/platform drift as described above, so `1.0.2` is the next
+release and the version consumers should install. Before 2FA was enabled, an attempted publish returned `403` from the
 registry —
 
 ```text
@@ -74,10 +106,11 @@ package can never make the wrapper installable-but-broken.
 Verify afterwards:
 
 ```bash
-npm view @okmanideep/darwin-arm64@1.0.1 dist.integrity
-npm view @okmanideep/linux-x64-gnu@1.0.1 dist.integrity
-npm view mmdr-node@1.0.1 dist.integrity optionalDependencies
+npm view @okmanideep/darwin-arm64@1.0.2 dist.integrity
+npm view @okmanideep/linux-x64-gnu@1.0.2 dist.integrity
+npm view mmdr-node@1.0.2 dist.integrity optionalDependencies
 npm access list packages okmanideep    # @okmanideep/* should be listed as read-write
+npm run verify:registry                # compares all three registry digests to dist/
 ```
 
 End-to-end registry install check from a scratch directory:
@@ -85,7 +118,7 @@ End-to-end registry install check from a scratch directory:
 ```bash
 mkdir -p /tmp/mmdr-consumer && cd /tmp/mmdr-consumer
 npm init -y
-npm install --ignore-scripts mmdr-node@1.0.1
+npm install --ignore-scripts mmdr-node@1.0.2
 node --input-type=module -e "import { renderMermaid } from 'mmdr-node'; console.log((await renderMermaid('flowchart TD\n A-->B')).length)"
 ```
 
@@ -127,15 +160,25 @@ approval can be retried without re-publishing approved packages.
 ### Releasing again after the first publish
 
 1. Bump `version` in `package.json`, `packages/*/package.json`, the exact
-   `optionalDependencies` pins in the wrapper, and version strings in
-   `dist/MANIFEST.json`, `README.md`, `HANDOFF.md`, `packages/*/README.md`, and
-   the `NATIVE_PACKAGE_MISSING` text in `src/platform.js` where hard-coded.
-2. `npm run pack:all && node scripts/publish.mjs --dry-run`
-3. Commit, then either `git tag v<version> && git push origin v<version>` (CI)
-   or `node scripts/publish.mjs --otp=<code>` locally.
-4. npm does not allow re-publishing an existing version; published versions can
+   `optionalDependencies` pins in the wrapper, `package-lock.json`, and version
+   strings in `README.md`, `RELEASE.md`, `HANDOFF.md`, and `packages/*/README.md`.
+   (`src/platform.js` reads the wrapper version from `package.json`.)
+2. `npm run pack:all` once. It rewrites `dist/*.tgz` and `dist/MANIFEST.json`
+   (tarball sha256 + integrity, native binary sha256, source digest, renderer
+   commit/version, font sha256). Commit both the source changes and
+   `dist/MANIFEST.json`; do not edit files after packing.
+3. `node scripts/publish.mjs --dry-run` reuses the packed `dist/` artifacts (it
+   only repacks if missing/stale), verifies them, and runs
+   `npm publish --dry-run` in dependency order.
+4. Commit, then either `git tag v<version> && git push origin v<version>` (CI)
+   or `node scripts/publish.mjs` locally. The driver publishes those exact
+   tarballs and checks registry integrity against them; `npm run verify:registry`
+   can re-check afterwards.
+5. npm does not allow re-publishing an existing version; published versions can
    only be deprecated (`npm deprecate <pkg>@<version> "msg"`). Unpublishing is
-   limited to a 72-hour window and is not a release strategy.
+   limited to a 72-hour window and is not a release strategy. If a published
+   version's integrity does not match the local tarball, bump the version
+   instead of trying to overwrite it.
 
 ## 2. Authentication options
 
@@ -174,8 +217,8 @@ workflow identity, and provenance attestations are produced automatically.
 3. Release:
 
    ```bash
-   git tag v1.0.1
-   git push origin v1.0.1
+   git tag v1.0.2
+   git push origin v1.0.2
    ```
 
    A manual `workflow_dispatch` run defaults to `dry_run: true`, so it can be
@@ -241,22 +284,26 @@ The wrapper package name `mmdr-node` is unscoped and unaffected by either path.
 
 `node scripts/publish.mjs --dry-run` executes, in order:
 
-1. Preflight: matching versions (`1.0.1`) across the wrapper and both platform
+1. Preflight: matching versions (`1.0.2`) across the wrapper and both platform
    packages, exact `optionalDependencies` pins, `publishConfig.access` on all
    three, `repository`/`homepage`/`bugs`, `os`/`cpu` metadata, and binary mode
    `755` on disk.
-2. `npm test` (24 tests: render, options, security, package contents).
-3. `npm run pack:all` — rebuilds `dist/*.tgz` and `dist/MANIFEST.json`.
+2. `npm test` (26 tests: render, options, security, package contents).
+3. Pack once (or reuse existing matching `dist/*.tgz` + `dist/MANIFEST.json`
+   without rebuilding) — `dist/MANIFEST.json` records tarball sha256/integrity,
+   `sourceDigest`, binary sha256, font sha256, and renderer commit/version.
 4. Tarball verification: sha256 and size of each tarball match `MANIFEST.json`;
-   the packed `package/package.json` matches the source; `bin/mmdr` inside each
-   platform tarball is `-rwxr-xr-x` (755) and byte-identical to the committed
-   binary (sha256 matches `MANIFEST.json#binarySha256`); the wrapper tarball
-   contains sources, types, fonts, licenses, README, `THIRD_PARTY_NOTICES.md`,
-   and excludes tests, scripts, `packages/`, `plan.md`, `HANDOFF.md`, and
-   `dist/`; the font sha256 matches `MANIFEST.json`.
-5. Registry check: each exact version is looked up (`npm view <pkg>@<version>`);
-   versions that already exist are skipped, so re-running a release (or pushing
-   an existing tag) is idempotent.
+   each tarball's `sourceDigest` matches the current source tree; the packed
+   `package/package.json` matches the source; `bin/mmdr` inside each platform
+   tarball is `-rwxr-xr-x` (755) and byte-identical to the committed binary
+   (sha256 matches `MANIFEST.json#binarySha256`); the wrapper tarball contains
+   sources, types, fonts, licenses, README, `THIRD_PARTY_NOTICES.md`, and
+   excludes tests, scripts, `packages/`, `plan.md`, `HANDOFF.md`, and `dist/`;
+   the font sha256 matches `MANIFEST.json`.
+5. Registry check: every exact version is looked up (`npm view <pkg>@<version>`);
+   already-published versions are skipped only if their `dist.integrity` equals
+   the local packed tarball, otherwise the run fails; unpublished versions are
+   published and then re-checked against the registry integrity.
 6. `npm publish --dry-run --access public` for each package in dependency order
    (nothing is uploaded and no auth is needed).
 

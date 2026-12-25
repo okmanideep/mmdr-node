@@ -33,6 +33,19 @@ test('renders Mote light and dark flowchart fixtures', async () => {
   assert.notEqual(light, dark)
 })
 
+test('renders themeVariables.fontSize from both a number and a px string', async () => {
+  clearCache()
+  const numeric = await renderMermaid(FLOWCHART, { themeVariables: { fontSize: 18 } })
+  clearCache()
+  const stringPx = await renderMermaid(FLOWCHART, { themeVariables: { fontSize: '18px' } })
+  clearCache()
+  const larger = await renderMermaid(FLOWCHART, { themeVariables: { fontSize: 24 } })
+  assert.equal(stringPx, numeric)
+  assert.notEqual(larger, numeric)
+  assert.match(numeric, /font-size="18"/)
+  assert.match(larger, /font-size="24"/)
+})
+
 test('renders the sequence fixture and deterministic IDs', async () => {
   clearCache()
   const svg = await renderMermaid(SEQUENCE)

@@ -1,15 +1,19 @@
-# Handoff: `mmdr-node` (1.0.1)
+# Handoff: `mmdr-node` (1.0.2)
 
 Status: **complete and usable from the packed tarballs** in `dist/`. Mote and
 `../mermaid-rs-renderer` was not modified.
 
-Release status: sources are committed and pushed to
-<https://github.com/okmanideep/mmdr-node> (public, `main`). The platform
-packages publish under the npm user scope `@okmanideep/*`
-(`@okmanideep/darwin-arm64`, `@okmanideep/linux-x64-gnu`); the wrapper keeps the
-unscoped name `mmdr-node`. Version `1.0.0` is published to npm; `1.0.1`
-ships the refreshed renderer binaries. The
-account's 2FA is auth-and-writes with a **1Password passkey**, so publishing is
+Release status: `1.0.2` is the canonical release to publish. Published `1.0.1`
+drifted: the registry wrapper added `themeVariables.fontSize` support while the
+platform tarballs were rebuilt separately, and npm version `1.0.1` cannot be
+reused. `1.0.2` integrates the registry wrapper changes with the current native
+binaries from local commit `f7c9848` (renderer `802e292…`, version `0.3.1`).
+Consumers should use `1.0.2`, not `1.0.1`. Sources are committed and pushed to
+<https://github.com/okmanideep/mmdr-node> (public, `main`) up through `f7c9848`
+before this release worktree. The platform packages publish under the npm user
+scope `@okmanideep/*` (`@okmanideep/darwin-arm64`,
+`@okmanideep/linux-x64-gnu`); the wrapper keeps the unscoped name `mmdr-node`.
+The account's 2FA is auth-and-writes with a **1Password passkey**, so publishing is
 approved in a browser, not with `--otp`: run `node scripts/publish.mjs` from
 Terminal.app/iTerm (not a captured/agent shell), and approve the
 `https://www.npmjs.com/auth/cli/<id>` URL npm prints for each package. npm masks
@@ -20,18 +24,18 @@ the whole pipeline without uploading. See [`RELEASE.md`](RELEASE.md).
 
 | Artifact | Size | SHA-256 |
 |:--|--:|:--|
-| `dist/mmdr-node-1.0.1.tgz` | 152,534 B | `145d1511f97a736b5042966609779fb3af6ee0b7d15dbcc6610dee0d9482a9ea` |
-| `dist/okmanideep-darwin-arm64-1.0.1.tgz` | 3,498,620 B | `5859d63402fa9fad7214be6234e1e3454fe1058b74db784cbbe9350a3a2c8a89` |
-| `dist/okmanideep-linux-x64-gnu-1.0.1.tgz` | 3,823,748 B | `bc69b43d3643eaaad7f66c17db9b1da4c9d6780827991a64b36625c4b5682178` |
-| `dist/MANIFEST.json` | — | records the above plus binary/font hashes |
+| `dist/mmdr-node-1.0.2.tgz` | 153,294 B | `6a9a655b8c3c1c5e1709adfd87244e67b417e2b0ebb15546a83a7f9d8f18583e` |
+| `dist/okmanideep-darwin-arm64-1.0.2.tgz` | 3,498,622 B | `c6aeedc3c7175da2740171c79aa4130622d0cbbdfdd180951577c0c3179e61e3` |
+| `dist/okmanideep-linux-x64-gnu-1.0.2.tgz` | 3,823,750 B | `d8a05274b53893d2eb4e290c003c163d9e808174494927925c7ed1695b39de65` |
+| `dist/MANIFEST.json` | — | records the above plus SRI integrity, source digest, binary/font hashes, renderer commit |
 
 Install on macOS arm64:
 
 ```bash
-npm install --ignore-scripts ./dist/mmdr-node-1.0.1.tgz ./dist/okmanideep-darwin-arm64-1.0.1.tgz
+npm install --ignore-scripts ./dist/mmdr-node-1.0.2.tgz ./dist/okmanideep-darwin-arm64-1.0.2.tgz
 ```
 
-On Linux x64 glibc, use `okmanideep-linux-x64-gnu-1.0.1.tgz`.
+On Linux x64 glibc, use `okmanideep-linux-x64-gnu-1.0.2.tgz`.
 
 ## Pins and digests
 
@@ -42,13 +46,13 @@ On Linux x64 glibc, use `okmanideep-linux-x64-gnu-1.0.1.tgz`.
   - TTF SHA-256: `a0bf60ef0f83c5ed4d7a75d45838548b1f6873372dfac88f71804491898d138f`
   - OFL SHA-256: `30f0c136e3c88e422d0791acd97238870f9054a9729bc34cf2ff0d4ed8cac4ad`
 - Darwin arm64 binary SHA-256: `6fa90cdf893ba558ad7151c001baaa4eeeba70528d5648956e4fc16febfe6106`
-- Linux x64 glibc binary SHA-256: `e5f2aa11b35547968a6693dc8644bb20dc10cf5569750a3d156e5a54a51a65ee`
+- Linux x64 glibc binary SHA-256: `6a3aab34bd9ef20d22b8163632264bab4c115899d30e3bd7e340c97b4ba39eeb`
   - Built on Ubuntu 24.04 with Rust 1.100.1 (zig-linked); glibc target ≥ 2.35
 
 ## Verified
 
-- **macOS 27.0.1 / arm64, Node 25.2.1:** `npm test` — 24/24 pass.
-- **Ubuntu 24.04 / x64, Node 26.13.0:** same 24/24 pass.
+- **macOS 27.0.1 / arm64, Node 25.2.1:** `npm test` — 26/26 pass.
+- **Ubuntu 24.04 / x64, Node 26.13.0:** same 26/26 pass.
 - **Consumer tarballs, both hosts:** 3/3 checks pass for (1) install with
   `--ignore-scripts`, (2) cached `--offline` install, (3) root-only
   `--omit=optional` producing `NATIVE_PACKAGE_MISSING`. Installed binaries kept
@@ -88,7 +92,9 @@ const svg = await renderMermaid(source, {
 ```
 
 `mainBkg` is mapped to mmdr's `primaryColor`; `fontFamily` is forced to
-`JetBrains Mono, monospace` so it matches the packaged measurement face. Callers
+`JetBrains Mono, monospace` so it matches the packaged measurement face.
+`themeVariables.fontSize` accepts a number (pixels) or a CSS string such as
+`'18px'`, normalized to the numeric pixel size mmdr expects. Callers
 can pass `signal` for cancellation and `cache: false` to bypass cache. Returned
 SVG is sanitized and namespaced; Mermaid `click` links with external URLs are
 deliberately rejected.

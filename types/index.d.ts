@@ -14,9 +14,10 @@ export interface RenderMermaidOptions {
   /**
    * Mermaid themeVariables overrides. `fontFamily` is always pinned to the
    * packaged `JetBrains Mono, monospace` face. Mote's `mainBkg` is mapped to
-   * mmdr's `primaryColor`.
+   * mmdr's `primaryColor`. `fontSize` accepts a number of pixels or a Mermaid
+   * CSS size string such as `'18px'`.
    */
-  themeVariables?: Record<string, string>
+  themeVariables?: Record<string, string | number>
   /** End-to-end runtime bound including queue wait. Default 10000. */
   timeoutMs?: number
   /** Cancels this caller's wait and kills the child when no callers remain. */
