@@ -22,6 +22,7 @@
  * a real terminal (Terminal.app / iTerm), not from a captured/piped shell.
  */
 import fs from 'node:fs'
+import os from 'node:os'
 import path from 'node:path'
 import { createHash } from 'node:crypto'
 import { execFileSync, spawnSync } from 'node:child_process'
@@ -38,6 +39,9 @@ const noProvenance = argv.includes('--no-provenance')
 const allowDirty = argv.includes('--allow-dirty')
 const tagIndex = argv.indexOf('--tag')
 const distTag = tagIndex >= 0 ? argv[tagIndex + 1] : 'latest'
+const registryValue = argv.find((value) => value.startsWith('--registry='))?.slice('--registry='.length) ??
+  (argv.includes('--registry') ? argv[argv.indexOf('--registry') + 1] : undefined)
+const registryUrl = registryValue?.replace(/\/+$/, '')
 const otpArg = argv.find((value) => value.startsWith('--otp='))?.slice('--otp='.length) ??
   (argv.includes('--otp') ? argv[argv.indexOf('--otp') + 1] : undefined) ??
   process.env.NPM_CONFIG_OTP ??
@@ -49,13 +53,50 @@ const interactive = argv.includes('--interactive')
     ? false
     : tty
 const explicitProvenance = argv.includes('--provenance')
-// Local runs cannot notarize; CI (OIDC) can.
-const provenanceEnabled = !noProvenance && (explicitProvenance || Boolean(process.env.GITHUB_ACTIONS))
+// Local runs cannot notarize; CI (OIDC) can. Alternate registries (the
+// private registry) do not support npm provenance at all.
+const provenanceEnabled = !noProvenance && !registryUrl && (explicitProvenance || Boolean(process.env.GITHUB_ACTIONS))
 const npm = process.platform === 'win32' ? 'npm.cmd' : 'npm'
 const EXPECTED_BINARY_MODE = 0o755
 
 if (tagIndex >= 0 && !distTag) fatal('--tag requires a value')
 if (otpArg === '') fatal('--otp requires a value')
+if (registryValue === '') fatal('--registry requires a value')
+if (registryUrl) {
+  let parsed
+  try {
+    parsed = new URL(registryUrl)
+  } catch {
+    fatal(`--registry is not a valid URL: ${registryValue}`)
+  }
+  const token = process.env.MMDR_REGISTRY_TOKEN ??
+    (() => {
+      const tokenFile = process.env.VERDACCIO_TOKEN_FILE ??
+        path.join(os.homedir(), '.config', 'verdaccio', 'publish-token')
+      return fs.existsSync(tokenFile) ? fs.readFileSync(tokenFile, 'utf8').trim() : undefined
+    })()
+  if (!dryRun && !token) {
+    fatal(
+      `no publish token for ${registryUrl}. Set MMDR_REGISTRY_TOKEN or VERDACCIO_TOKEN_FILE ` +
+        '(default: ~/.config/verdaccio/publish-token).'
+    )
+  }
+  const npmrc = [`registry=${registryUrl}/`]
+  if (token) npmrc.push(`//${parsed.host}/:_authToken=${token}`)
+  // Keep the token out of the repo and off the command line: npm reads a
+  // temporary 0600 userconfig that is removed when the process exits.
+  const configDir = fs.mkdtempSync(path.join(os.tmpdir(), 'mmdr-npmrc-'))
+  const configFile = path.join(configDir, '.npmrc')
+  fs.writeFileSync(configFile, `${npmrc.join('\n')}\n`, { mode: 0o600 })
+  process.env.npm_config_userconfig = configFile
+  process.env.npm_config_registry = `${registryUrl}/`
+  process.on('exit', () => {
+    try {
+      fs.rmSync(configDir, { recursive: true, force: true })
+    } catch {}
+  })
+  console.log(`  ✓ publishing to alternate registry ${registryUrl}/ (token ${token ? 'loaded' : 'not needed'})`)
+}
 
 function fatal (message) {
   console.error(`\n✗ ${message}`)

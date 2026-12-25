@@ -1,6 +1,6 @@
 # Releasing `mmdr-node`
 
-Three packages ship from this repository at the same version (`1.0.3` today):
+Three packages ship from this repository at the same version (`1.0.4` today):
 
 | Order | Package | Directory | Scope |
 |:--|:--|:--|:--|
@@ -13,6 +13,15 @@ Platform packages **must** be published first: the wrapper pins them with exact
 package with an unresolvable native dependency.
 
 ## Release notes
+
+### 1.0.4 — private registry publish command
+
+`scripts/publish.mjs` gained `--registry <url>` (npm scripts
+`publish:private` / `publish:private:dry-run` / `verify:registry:private`)
+to publish the same three packages to the private registry
+`https://npm.apps.okmanideep.me/`. Runtime code and binaries are unchanged
+from `1.0.3`; the private registry carries `1.0.4` for the wrapper and both
+platform packages, and `totem`/`mote` pull from it directly.
 
 ### 1.0.3 — native package rename
 
@@ -51,6 +60,26 @@ and the renderer pin (`802e2925b69a2b8d74ea7e4220413658228580c4`, version
   npm deprecate @okmanideep/darwin-arm64 "renamed to @okmanideep/mmdr-node-darwin-arm64"
   npm deprecate @okmanideep/linux-x64-gnu "renamed to @okmanideep/mmdr-node-linux-x64-gnu"
   ```
+
+## Private registry (`npm.apps.okmanideep.me`)
+
+To publish the same three packages to the private Verdaccio registry on agni
+instead of npmjs (no 2FA, no passkey approval):
+
+```bash
+npm run publish:private:dry-run   # tests + pack + `npm publish --dry-run` x3
+npm run publish:private           # real publish (platform packages, then wrapper)
+npm run verify:registry:private   # confirm dist/MANIFEST.json integrity on the registry
+```
+
+The script reads the publish token from `MMDR_REGISTRY_TOKEN` or
+`VERDACCIO_TOKEN_FILE` (default `~/.config/verdaccio/publish-token` on agni)
+and writes it to a temporary 0600 npm userconfig; nothing is stored in the
+repository. Alternate registry publications skip npm provenance. Consumers
+(totem, mote) pull the wrapper tarball from
+`https://npm.apps.okmanideep.me/mmdr-node/-/mmdr-node-<version>.tgz` and the
+`@okmanideep/*` platform packages via `.npmrc` scope
+`@okmanideep:registry=https://npm.apps.okmanideep.me/`.
 
 ## 1. First publish
 

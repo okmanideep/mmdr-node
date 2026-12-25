@@ -1,9 +1,11 @@
 #!/usr/bin/env node
 /**
- * Verify that every package version is in sync and that the registry serves
- * exactly the tarballs recorded in dist/MANIFEST.json.
+ * Verifies package versions are in sync and that the registry serves exactly
+ * the tarballs recorded in dist/MANIFEST.json.
  *
  *   npm run verify:registry
+ *   npm run verify:registry:private
+ *   node scripts/verify-registry.mjs --registry https://npm.apps.okmanideep.me/
  */
 import fs from 'node:fs'
 import path from 'node:path'
@@ -14,6 +16,11 @@ import { integrityFile, sha256File } from './release-utils.mjs'
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const dist = path.join(root, 'dist')
 const npm = process.platform === 'win32' ? 'npm.cmd' : 'npm'
+const argv = process.argv.slice(2)
+const registryValue = argv.find((value) => value.startsWith('--registry='))?.slice('--registry='.length) ??
+  (argv.includes('--registry') ? argv[argv.indexOf('--registry') + 1] : undefined)
+const registry = registryValue?.replace(/\/+$/, '')
+const viewArgs = (spec) => ['view', spec, 'dist.integrity', ...(registry ? ['--registry', registry] : [])]
 
 function fail (message) {
   console.error(`\n✗ ${message}`)
@@ -44,7 +51,7 @@ for (const entry of manifest.tarballs) {
   const localSha = sha256File(tarball)
   if (localSha !== entry.sha256) fail(`${entry.file} sha256 does not match MANIFEST`)
   const localIntegrity = integrityFile(tarball)
-  const viewed = spawnSync(npm, ['view', `${entry.name}@${entry.version}`, 'dist.integrity'], { encoding: 'utf8' })
+  const viewed = spawnSync(npm, viewArgs(`${entry.name}@${entry.version}`), { encoding: 'utf8' })
   if (viewed.status !== 0) {
     console.error(`  ✗ ${entry.name}@${entry.version} is not readable from the registry: ${(viewed.stderr ?? '').trim()}`)
     failed = true

@@ -1,6 +1,6 @@
 {
   "name": "@okmanideep/mmdr-node-linux-x64-gnu",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "description": "Native mmdr binary for mmdr-node on Linux x64 (glibc).",
   "os": [
     "linux"
