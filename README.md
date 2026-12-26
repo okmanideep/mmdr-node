@@ -17,6 +17,30 @@ and returns a cacheable string.
 
 ## Release notes
 
+### 1.1.0 — renderer 0.4.0
+
+Updates the bundled `mmdr` renderer to mermaid-rs-renderer `v0.4.0`
+(commit `c12f3ca54db00a879e8522d1b786032c67384377`). Flowcharts now use the
+renderer's new default aesthetic: JetBrains Mono at weight 500, crisp white
+nodes with 1.5px slate borders, layered drop shadows on nodes and edge-label
+pills, thicker rounded connectors, rounded straight-backed arrowheads,
+floating edge-label pills, and softly tinted dashed subgraphs. The release
+also includes compound-layout fixes, edge labels painted over connectors
+instead of detouring around them, and `flowchart.curve` connector styles.
+
+The wrapper and both platform packages are `1.1.0`, with the wrapper's
+`optionalDependencies` pinned to `@okmanideep/mmdr-node-darwin-arm64@1.1.0`
+and `@okmanideep/mmdr-node-linux-x64-gnu@1.1.0`. Published to the private
+registry (`npm.apps.okmanideep.me`); npmjs publication remains a manual step.
+
+### 1.0.4 — private registry publish command
+
+`scripts/publish.mjs` gained `--registry <url>` (npm scripts
+`publish:private` / `publish:private:dry-run` / `verify:registry:private`)
+so the same three packages can be published to the private registry
+`https://npm.apps.okmanideep.me/`. Runtime code and binaries were unchanged
+from `1.0.3`.
+
 ### 1.0.3 — product-named native packages
 
 The native platform packages are now named for the product:
@@ -45,10 +69,10 @@ versions are synchronized with `mmdr-node`'s version.
 From the packed tarballs in `dist/`:
 
 ```bash
-npm install --ignore-scripts ./mmdr-node-1.0.3.tgz ./okmanideep-mmdr-node-darwin-arm64-1.0.3.tgz
+npm install --ignore-scripts ./mmdr-node-1.1.0.tgz ./okmanideep-mmdr-node-darwin-arm64-1.1.0.tgz
 ```
 
-On Linux x64, substitute `okmanideep-mmdr-node-linux-x64-gnu-1.0.3.tgz`. When the packages
+On Linux x64, substitute `okmanideep-mmdr-node-linux-x64-gnu-1.1.0.tgz`. When the packages
 are published, a normal `npm install mmdr-node` installs the matching optional
 package automatically.
 
@@ -57,7 +81,7 @@ platform package. Missing optional packages produce:
 
 ```text
 MmdrError [NATIVE_PACKAGE_MISSING]: The optional native package
-@okmanideep/mmdr-node-darwin-arm64@1.0.3 is not installed. Reinstall mmdr-node with optional
+@okmanideep/mmdr-node-darwin-arm64@1.1.0 is not installed. Reinstall mmdr-node with optional
 dependencies enabled ...
 ```
 
@@ -203,18 +227,18 @@ renderer/package version, binary digest, theme variables, and every font digest.
 
 ## Measurements
 
-On macOS 27.0.1 / arm64, Node 25.2.1, with the packaged binary and face:
+On Linux x64 (agni), Node 25.2.1, with the packaged `v0.4.0` binary and face:
 
 | Case | Time |
 |:--|--:|
-| First flowchart render (cold process, warm font cache) | ~113 ms |
-| Uncached flowchart render, median of 10 | ~105 ms |
+| Full local test suite (26 tests) | ~1.2 s |
+| First flowchart render (cold process) | ~100 ms |
 | Cached flowchart render | sub-millisecond |
-| Full local test suite (26 tests) | ~3.2 s |
 
-Linux x64 (Ubuntu 24.04, Node 26.13.0) runs the same 26 tests in ~0.8 s.
-Cross-host fixture SVGs are byte-identical for flowchart, sequence, gantt,
-Cyrillic, and Chinese labels in both themes.
+Cross-host byte determinism for the `v0.4.0` release binaries was verified in
+the renderer project's release assets; this repository's `1.1.0` test run was
+performed on Linux x64. Repeatability (uncached repeat renders byte-identical,
+sequential and concurrent) is covered by the test suite.
 
 ## Troubleshooting
 

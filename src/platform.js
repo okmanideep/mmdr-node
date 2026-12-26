@@ -7,8 +7,8 @@ const require = createRequire(import.meta.url)
 const WRAPPER_VERSION = require('../package.json').version
 
 /** Pinned mmdr renderer commit used by every platform package. */
-export const RENDERER_COMMIT = '802e2925b69a2b8d74ea7e4220413658228580c4'
-export const RENDERER_VERSION = '0.3.1'
+export const RENDERER_COMMIT = 'c12f3ca54db00a879e8522d1b786032c67384377'
+export const RENDERER_VERSION = '0.4.0'
 
 /** @type {Readonly<Record<string, {package: string, os: string, cpu: string, libc?: string}>>} */
 export const SUPPORTED_PLATFORMS = Object.freeze({

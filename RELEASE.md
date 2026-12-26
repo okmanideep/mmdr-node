@@ -1,6 +1,6 @@
 # Releasing `mmdr-node`
 
-Three packages ship from this repository at the same version (`1.0.4` today):
+Three packages ship from this repository at the same version (`1.1.0` today):
 
 | Order | Package | Directory | Scope |
 |:--|:--|:--|:--|
@@ -13,6 +13,21 @@ Platform packages **must** be published first: the wrapper pins them with exact
 package with an unresolvable native dependency.
 
 ## Release notes
+
+### 1.1.0 — renderer 0.4.0
+
+Updates the bundled `mmdr` renderer from `0.3.1` to mermaid-rs-renderer
+`v0.4.0` at commit `c12f3ca54db00a879e8522d1b786032c67384377`. Flowcharts
+now default to the new aesthetic: JetBrains Mono weight 500, crisp white
+nodes with 1.5px slate borders, layered drop shadows, thicker rounded
+connectors, rounded straight-backed arrowheads, floating edge-label pills,
+and softly tinted dashed subgraphs. Includes compound-layout fixes, edge
+labels painted over connectors instead of detouring around them, and
+`flowchart.curve` connector styles.
+
+Wrapper and both platform packages are version `1.1.0`. Published to the
+private registry `https://npm.apps.okmanideep.me/`; npmjs publication remains
+a manual step (the npmjs passkey 2FA blocks automation).
 
 ### 1.0.4 — private registry publish command
 
@@ -39,9 +54,11 @@ and the renderer pin (`802e2925b69a2b8d74ea7e4220413658228580c4`, version
 
 ## Current state
 
-- Versions `1.0.0` through `1.0.2` are published for the wrapper and the old
-  native package names. `1.0.3` is the rename release; publish the two new
-  platform packages first, then the wrapper.
+- Versions `1.0.0` through `1.0.4` are published for the wrapper and platform
+  packages (with `1.0.4` on the private registry). `1.1.0` ships renderer
+  `0.4.0` and is published to the private registry `npm.apps.okmanideep.me`;
+  the npmjs publication of `1.1.0` remains a manual step. Always publish the
+  two platform packages first, then the wrapper.
 - `package.json` / `packages/*/package.json` metadata is complete: repository
   (`okmanideep/mmdr-node`, with `directory` for subpackages), homepage, bugs,
   author, keywords, and `publishConfig.access = "public"`.
@@ -111,9 +128,9 @@ package can never make the wrapper installable-but-broken.
 Verify afterwards:
 
 ```bash
-npm view @okmanideep/mmdr-node-darwin-arm64@1.0.3 dist.integrity
-npm view @okmanideep/mmdr-node-linux-x64-gnu@1.0.3 dist.integrity
-npm view mmdr-node@1.0.3 dist.integrity optionalDependencies
+npm view @okmanideep/mmdr-node-darwin-arm64@1.1.0 dist.integrity
+npm view @okmanideep/mmdr-node-linux-x64-gnu@1.1.0 dist.integrity
+npm view mmdr-node@1.1.0 dist.integrity optionalDependencies
 npm access list packages okmanideep    # @okmanideep/* should be listed as read-write
 npm run verify:registry                # compares all three registry digests to dist/
 ```
@@ -123,7 +140,7 @@ End-to-end registry install check from a scratch directory:
 ```bash
 mkdir -p /tmp/mmdr-consumer && cd /tmp/mmdr-consumer
 npm init -y
-npm install --ignore-scripts mmdr-node@1.0.3
+npm install --ignore-scripts mmdr-node@1.1.0
 node --input-type=module -e "import { renderMermaid } from 'mmdr-node'; console.log((await renderMermaid('flowchart TD\n A-->B')).length)"
 ```
 
@@ -222,8 +239,8 @@ workflow identity, and provenance attestations are produced automatically.
 3. Release:
 
    ```bash
-   git tag v1.0.3
-   git push origin v1.0.3
+   git tag v1.1.0
+   git push origin v1.1.0
    ```
 
    A manual `workflow_dispatch` run defaults to `dry_run: true`, so it can be
@@ -289,7 +306,7 @@ The wrapper package name `mmdr-node` is unscoped and unaffected by either path.
 
 `node scripts/publish.mjs --dry-run` executes, in order:
 
-1. Preflight: matching versions (`1.0.3`) across the wrapper and both platform
+1. Preflight: matching versions (`1.1.0`) across the wrapper and both platform
    packages, exact `optionalDependencies` pins, `publishConfig.access` on all
    three, `repository`/`homepage`/`bugs`, `os`/`cpu` metadata, and binary mode
    `755` on disk.

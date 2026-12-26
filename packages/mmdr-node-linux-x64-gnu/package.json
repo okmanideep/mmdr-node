@@ -1,6 +1,6 @@
 {
   "name": "@okmanideep/mmdr-node-linux-x64-gnu",
-  "version": "1.0.4",
+  "version": "1.1.0",
   "description": "Native mmdr binary for mmdr-node on Linux x64 (glibc).",
   "os": [
     "linux"
@@ -20,8 +20,8 @@
     "node": ">=20.11"
   },
   "license": "MIT",
-  "mmdrRendererCommit": "802e2925b69a2b8d74ea7e4220413658228580c4",
-  "mmdrRendererVersion": "0.3.1",
+  "mmdrRendererCommit": "c12f3ca54db00a879e8522d1b786032c67384377",
+  "mmdrRendererVersion": "0.4.0",
   "author": "Manideep Polireddi <okmanideep@users.noreply.github.com> (https://github.com/okmanideep)",
   "keywords": [
     "mermaid",

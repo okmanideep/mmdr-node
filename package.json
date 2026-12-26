@@ -1,6 +1,6 @@
 {
   "name": "mmdr-node",
-  "version": "1.0.4",
+  "version": "1.1.0",
   "description": "Deterministic, offline Mermaid-to-SVG rendering for Node.js using the mmdr native renderer and a packaged static JetBrains Mono face.",
   "type": "module",
   "main": "./src/index.js",
@@ -25,8 +25,8 @@
     "node": ">=20.11"
   },
   "optionalDependencies": {
-    "@okmanideep/mmdr-node-darwin-arm64": "1.0.4",
-    "@okmanideep/mmdr-node-linux-x64-gnu": "1.0.4"
+    "@okmanideep/mmdr-node-darwin-arm64": "1.1.0",
+    "@okmanideep/mmdr-node-linux-x64-gnu": "1.1.0"
   },
   "scripts": {
     "test": "node --test --test-concurrency=1 test/*.test.js",
