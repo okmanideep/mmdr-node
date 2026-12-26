@@ -1,71 +1,65 @@
-# Handoff: `mmdr-node` (1.0.3)
+# Handoff: `mmdr-node` (1.1.0)
 
 Status: **complete and usable from the packed tarballs** in `dist/`. Mote and
 `../mermaid-rs-renderer` was not modified.
 
-Release status: `1.0.3` renames the native platform packages to
-`@okmanideep/mmdr-node-darwin-arm64` and
-`@okmanideep/mmdr-node-linux-x64-gnu`. The previous
-`@okmanideep/darwin-arm64` and `@okmanideep/linux-x64-gnu` packages remain
-published and are deprecated. The binaries and renderer commit are unchanged
-from `1.0.2` (renderer `802e2925b69a2b8d74ea7e4220413658228580c4`, version
-`0.3.1`). The wrapper keeps the unscoped name `mmdr-node` and the public import
-stays `mmdr-node`. The account's 2FA is auth-and-writes with a **1Password
-passkey**, so publishing is approved in a browser, not with `--otp`: run
-`node scripts/publish.mjs` from Terminal.app/iTerm (not a captured/agent shell),
-and approve the `https://www.npmjs.com/auth/cli/<id>` URL npm prints for each
-package. See [`RELEASE.md`](RELEASE.md).
+Release status: `1.1.0` updates the bundled renderer to
+mermaid-rs-renderer `v0.4.0` (commit
+`c12f3ca54db00a879e8522d1b786032c67384377`), including the new default
+flowchart aesthetic, compound-layout fixes, edge labels painted over
+connectors, and `flowchart.curve` connector styles. The wrapper and both
+platform packages are `1.1.0`; `optionalDependencies` pin the platform
+packages at `1.1.0`. Published to the private Verdaccio registry
+`https://npm.apps.okmanideep.me/`; npmjs publication remains a manual step
+(the npmjs passkey 2FA blocks automation). The wrapper keeps the unscoped name
+`mmdr-node` and the public import stays `mmdr-node`. See
+[`RELEASE.md`](RELEASE.md).
 
 ## Artifacts
 
 | Artifact | Size | SHA-256 |
 |:--|--:|:--|
-| `dist/mmdr-node-1.0.3.tgz` | 153,145 B | `47d811a6028405da39deafe3b95abb81a0555a069a56391546074faa6c2ad04c` |
-| `dist/okmanideep-mmdr-node-darwin-arm64-1.0.3.tgz` | 3,498,631 B | `4213464cf17ee4a2db4b9c2cf6cb373c05214e5576ffeae86d666e5d13d1598e` |
-| `dist/okmanideep-mmdr-node-linux-x64-gnu-1.0.3.tgz` | 3,823,758 B | `0f356922d3334f2f2abcaf67b9d01e51f7b03c6e563ee6aa005ad87786c17767` |
+| `dist/mmdr-node-1.1.0.tgz` | 153,602 B | `5b6f8d8b4fd50dc043895b3ff4e2c9474c21c91c5ff593226713bd775b47acdb` |
+| `dist/okmanideep-mmdr-node-darwin-arm64-1.1.0.tgz` | 3,588,640 B | `bf18a9993ec9c6c393743015a9d2ab73edbc68285b64558374eafb4598a9478b` |
+| `dist/okmanideep-mmdr-node-linux-x64-gnu-1.1.0.tgz` | 3,915,335 B | `1144dae4c36bf6a3ea8a58b7b7ae3a506750b1bd1b3d62a7ef7400ef4682e241` |
 | `dist/MANIFEST.json` | — | records the above plus SRI integrity, source digest, binary/font hashes, renderer commit |
 
 Install on macOS arm64:
 
 ```bash
-npm install --ignore-scripts ./dist/mmdr-node-1.0.3.tgz ./dist/okmanideep-mmdr-node-darwin-arm64-1.0.3.tgz
+npm install --ignore-scripts ./dist/mmdr-node-1.1.0.tgz ./dist/okmanideep-mmdr-node-darwin-arm64-1.1.0.tgz
 ```
 
-On Linux x64 glibc, use `okmanideep-mmdr-node-linux-x64-gnu-1.0.3.tgz`.
+On Linux x64 glibc, use `okmanideep-mmdr-node-linux-x64-gnu-1.1.0.tgz`.
 
 ## Pins and digests
 
-- Renderer fork: `802e2925b69a2b8d74ea7e4220413658228580c4`, version `0.3.1`
+- Renderer fork: `c12f3ca54db00a879e8522d1b786032c67384377`, version `0.4.0`
 - Font: official static JetBrains Mono Regular **v2.304**
   - Source: `https://raw.githubusercontent.com/JetBrains/JetBrainsMono/v2.304/fonts/ttf/JetBrainsMono-Regular.ttf`
   - Family name: `JetBrains Mono` (verified with `fc-scan`)
   - TTF SHA-256: `a0bf60ef0f83c5ed4d7a75d45838548b1f6873372dfac88f71804491898d138f`
   - OFL SHA-256: `30f0c136e3c88e422d0791acd97238870f9054a9729bc34cf2ff0d4ed8cac4ad`
-- Darwin arm64 binary SHA-256: `6fa90cdf893ba558ad7151c001baaa4eeeba70528d5648956e4fc16febfe6106`
-- Linux x64 glibc binary SHA-256: `6a3aab34bd9ef20d22b8163632264bab4c115899d30e3bd7e340c97b4ba39eeb`
-  - Built on Ubuntu 24.04 with Rust 1.100.1 (zig-linked); glibc target ≥ 2.35
+- Darwin arm64 binary SHA-256: `0ae5400f94392223ddad890ac73473e36fe03a4a005456d0455ef378f35ab9ef`
+- Linux x64 glibc binary SHA-256: `af3436c15e134beb82d07fa7abe71694472525f7326dd6a509bf2eabd101127f`
+  - Release asset from the official `v0.4.0` GitHub release (Ubuntu 24.04 / glibc build)
 
 ## Verified
 
-- **macOS 27.0.1 / arm64, Node 25.2.1:** `npm test` — 26/26 pass.
-- **Ubuntu 24.04 / x64, Node 26.13.0:** same 26/26 pass.
-- **Consumer tarballs, both hosts:** 3/3 checks pass for (1) install with
-  `--ignore-scripts`, (2) cached `--offline` install, (3) root-only
-  `--omit=optional` producing `NATIVE_PACKAGE_MISSING`. Installed binaries kept
-  executable mode (`755` on macOS, `775` on the Linux test host).
-- **Cross-host determinism:** default-ID SVG SHA-256 is identical on macOS and
-  Linux for Mote's flowchart and sequence fixtures plus gantt, Cyrillic, and
-  Chinese labels, in both light and dark themes.
-- **Repeatability:** uncached repeat renders are byte-identical; cached repeats
-  return the same string. Fixture flowchart output is 2,383 bytes.
+- **Linux x64 (agni), Node 25.2.1:** `npm test` — 26/26 pass; `npm run pack:all` and
+  `npm run publish:private:dry-run` pass; the Linux tarball's `bin/mmdr` renders
+  the fixtures (flowchart, sequence, gantt, long and non-Latin labels) and is
+  byte-identical to the official `v0.4.0` release asset.
+- **macOS arm64:** the darwin binary is the official `v0.4.0` release asset and
+  matches the pinned SHA-256; macOS runtime re-verification was not rerun in
+  this change set.
 - **Font resolution:** mmdr emits no approximate-metrics warning; the package
   turns that warning into `FONT_NOT_RESOLVED` if it ever appears.
 - **Security/error paths:** external `click` links reject as `UNSAFE_SVG`;
   malformed Mermaid rejects as `RENDERER_FAILED`; timeout, pre-aborted signal,
   in-flight abort, missing/invalid fallback font, missing native package,
   invalid binary, unsafe SVG, and cache/limiter bounds are tested.
-- **Type declarations:** `tsc 5.9.3 --noEmit --strict` passes on
-  `types/index.d.ts`.
+- **Type declarations:** `types/index.d.ts` unchanged from the previous release.
 
 ## Mote call shape
 
